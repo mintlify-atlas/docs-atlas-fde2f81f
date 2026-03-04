@@ -1,0 +1,341 @@
+---
+title: RDD Programming Guide
+description: Master Resilient Distributed Datasets (RDDs) in Apache Spark with practical examples for transformations, actions, and parallel operations.
+---
+
+At a high level, every Spark application consists of a _driver program_ that runs the user's `main` function and executes various _parallel operations_ on a cluster. The main abstraction Spark provides is a _resilient distributed dataset_ (RDD), which is a collection of elements partitioned across the nodes of the cluster that can be operated on in parallel.
+
+## What are RDDs?
+
+RDDs are created by starting with a file in the Hadoop file system (or any other Hadoop-supported file system), or an existing collection in the driver program, and transforming it. You can:
+
+- **Persist** an RDD in memory, allowing it to be reused efficiently across parallel operations
+- Automatically recover from node failures
+
+<Info>
+RDDs automatically recover from node failures, making them resilient to failures in the cluster.
+</Info>
+
+## Initializing Spark
+
+The first thing a Spark program must do is create a `SparkContext` object, which tells Spark how to access a cluster.
+
+<CodeGroup>
+
+```python Python
+from pyspark import SparkContext, SparkConf
+
+conf = SparkConf().setAppName(appName).setMaster(master)
+sc = SparkContext(conf=conf)
+```
+
+```scala Scala
+import org.apache.spark.SparkContext
+import org.apache.spark.SparkConf
+
+val conf = new SparkConf().setAppName(appName).setMaster(master)
+val sc = new SparkContext(conf)
+```
+
+```java Java
+import org.apache.spark.api.java.JavaSparkContext;
+import org.apache.spark.api.java.JavaRDD;
+import org.apache.spark.SparkConf;
+
+SparkConf conf = new SparkConf().setAppName(appName).setMaster(master);
+JavaSparkContext sc = new JavaSparkContext(conf);
+```
+
+</CodeGroup>
+
+The `appName` parameter is a name for your application to show on the cluster UI. The `master` is a Spark or YARN cluster URL, or a special "local" string to run in local mode.
+
+<Tip>
+When running on a cluster, you will not want to hardcode `master` in the program, but rather launch the application with `spark-submit` and receive it there. For local testing and unit tests, you can pass "local" to run Spark in-process.
+</Tip>
+
+## Creating RDDs
+
+There are two ways to create RDDs: parallelizing an existing collection in your driver program, or referencing a dataset in an external storage system.
+
+### Parallelized Collections
+
+Parallelized collections are created by calling `parallelize` on an existing collection:
+
+<CodeGroup>
+
+```python Python
+data = [1, 2, 3, 4, 5]
+distData = sc.parallelize(data)
+
+# Now you can operate on it in parallel
+total = distData.reduce(lambda a, b: a + b)
+```
+
+```scala Scala
+val data = Array(1, 2, 3, 4, 5)
+val distData = sc.parallelize(data)
+
+// Now you can operate on it in parallel
+val total = distData.reduce((a, b) => a + b)
+```
+
+```java Java
+List<Integer> data = Arrays.asList(1, 2, 3, 4, 5);
+JavaRDD<Integer> distData = sc.parallelize(data);
+
+// Now you can operate on it in parallel
+int total = distData.reduce((a, b) -> a + b);
+```
+
+</CodeGroup>
+
+<Note>
+One important parameter for parallel collections is the number of _partitions_ to cut the dataset into. Spark will run one task for each partition of the cluster. Typically you want 2-4 partitions for each CPU in your cluster.
+</Note>
+
+You can set the number of partitions manually:
+
+```python
+sc.parallelize(data, 10)  # 10 partitions
+```
+
+### External Datasets
+
+Spark can create distributed datasets from any storage source supported by Hadoop, including your local file system, HDFS, Cassandra, HBase, and Amazon S3.
+
+<CodeGroup>
+
+```python Python
+distFile = sc.textFile("data.txt")
+
+# Count total characters in all lines
+lineCharCount = distFile.map(lambda s: len(s)).reduce(lambda a, b: a + b)
+```
+
+```scala Scala
+val distFile = sc.textFile("data.txt")
+
+// Count total characters in all lines
+val lineCharCount = distFile.map(s => s.length).reduce((a, b) => a + b)
+```
+
+```java Java
+JavaRDD<String> distFile = sc.textFile("data.txt");
+
+// Count total characters in all lines
+int lineCharCount = distFile.map(s -> s.length()).reduce((a, b) -> a + b);
+```
+
+</CodeGroup>
+
+<Warning>
+If using a path on the local filesystem, the file must also be accessible at the same path on worker nodes. Either copy the file to all workers or use a network-mounted shared file system.
+</Warning>
+
+#### File Reading Notes
+
+- All file-based input methods support running on directories, compressed files, and wildcards (e.g., `textFile("/my/directory/*.txt")`)
+- The `textFile` method takes an optional second argument for controlling the number of partitions
+- By default, Spark creates one partition for each block of the file (blocks being 128MB by default in HDFS)
+
+## RDD Operations
+
+RDDs support two types of operations:
+
+- **Transformations** - Create a new dataset from an existing one (lazy evaluation)
+- **Actions** - Return a value to the driver program after running a computation
+
+<Info>
+All transformations in Spark are _lazy_, in that they do not compute their results right away. Instead, they just remember the transformations applied to some base dataset. The transformations are only computed when an action requires a result to be returned to the driver program.
+</Info>
+
+### Basic Example
+
+<CodeGroup>
+
+```python Python
+lines = sc.textFile("data.txt")
+lineLengths = lines.map(lambda s: len(s))
+totalLength = lineLengths.reduce(lambda a, b: a + b)
+
+# To reuse lineLengths, persist it
+lineLengths.persist()
+```
+
+```scala Scala
+val lines = sc.textFile("data.txt")
+val lineLengths = lines.map(s => s.length)
+val totalLength = lineLengths.reduce((a, b) => a + b)
+
+// To reuse lineLengths, persist it
+lineLengths.persist()
+```
+
+```java Java
+JavaRDD<String> lines = sc.textFile("data.txt");
+JavaRDD<Integer> lineLengths = lines.map(s -> s.length());
+int totalLength = lineLengths.reduce((a, b) -> a + b);
+
+// To reuse lineLengths, persist it
+lineLengths.persist(StorageLevel.MEMORY_ONLY());
+```
+
+</CodeGroup>
+
+### Common Transformations
+
+| Transformation | Description |
+|----------------|-------------|
+| `map(func)` | Return a new distributed dataset formed by passing each element through a function. |
+| `filter(func)` | Return a new dataset formed by selecting those elements on which func returns true. |
+| `flatMap(func)` | Similar to map, but each input item can be mapped to 0 or more output items. |
+| `groupByKey()` | When called on a dataset of (K, V) pairs, returns a dataset of (K, Iterable&lt;V&gt;) pairs. |
+| `reduceByKey(func)` | When called on a dataset of (K, V) pairs, returns a dataset of (K, V) pairs where values for each key are aggregated. |
+| `sortByKey()` | When called on a dataset of (K, V) pairs where K implements Ordered, returns a dataset sorted by keys. |
+| `join(otherDataset)` | When called on datasets of type (K, V) and (K, W), returns a dataset of (K, (V, W)) pairs. |
+| `distinct()` | Return a new dataset that contains the distinct elements of the source dataset. |
+
+### Common Actions
+
+| Action | Description |
+|--------|-------------|
+| `reduce(func)` | Aggregate the elements of the dataset using a function (which takes two arguments and returns one). |
+| `collect()` | Return all elements of the dataset as an array at the driver program. |
+| `count()` | Return the number of elements in the dataset. |
+| `first()` | Return the first element of the dataset. |
+| `take(n)` | Return an array with the first n elements of the dataset. |
+| `saveAsTextFile(path)` | Write the elements of the dataset as a text file in a given directory. |
+| `foreach(func)` | Run a function on each element of the dataset. |
+
+### Working with Key-Value Pairs
+
+Many Spark operations work on RDDs of key-value pairs:
+
+<CodeGroup>
+
+```python Python
+lines = sc.textFile("data.txt")
+pairs = lines.map(lambda s: (s, 1))
+counts = pairs.reduceByKey(lambda a, b: a + b)
+
+# Sort by key
+sorted_counts = counts.sortByKey()
+
+# Collect results
+results = sorted_counts.collect()
+```
+
+```scala Scala
+val lines = sc.textFile("data.txt")
+val pairs = lines.map(s => (s, 1))
+val counts = pairs.reduceByKey((a, b) => a + b)
+
+// Sort by key
+val sortedCounts = counts.sortByKey()
+
+// Collect results
+val results = sortedCounts.collect()
+```
+
+```java Java
+JavaRDD<String> lines = sc.textFile("data.txt");
+JavaPairRDD<String, Integer> pairs = lines.mapToPair(s -> new Tuple2(s, 1));
+JavaPairRDD<String, Integer> counts = pairs.reduceByKey((a, b) -> a + b);
+
+// Sort by key
+JavaPairRDD<String, Integer> sortedCounts = counts.sortByKey();
+
+// Collect results
+List<Tuple2<String, Integer>> results = sortedCounts.collect();
+```
+
+</CodeGroup>
+
+## RDD Persistence
+
+One of the most important capabilities in Spark is _persisting_ (or _caching_) a dataset in memory across operations.
+
+```python
+# Mark RDD to be persisted
+lineLengths.persist()
+
+# Or use cache() for default storage level
+lineLengths.cache()
+```
+
+### Storage Levels
+
+| Storage Level | Description |
+|---------------|-------------|
+| `MEMORY_ONLY` | Store RDD as deserialized Java objects in the JVM. If the RDD does not fit in memory, some partitions will not be cached. This is the default level. |
+| `MEMORY_AND_DISK` | Store RDD as deserialized Java objects in the JVM. If the RDD does not fit in memory, store the partitions that don't fit on disk. |
+| `MEMORY_ONLY_SER` | Store RDD as serialized Java objects (one byte array per partition). More space-efficient but more CPU-intensive to read. |
+| `DISK_ONLY` | Store the RDD partitions only on disk. |
+| `MEMORY_ONLY_2` | Same as MEMORY_ONLY but replicate each partition on two cluster nodes. |
+
+<Tip>
+If your RDDs fit comfortably with the default storage level (MEMORY_ONLY), leave them that way. This is the most CPU-efficient option, allowing operations on the RDDs to run as fast as possible.
+</Tip>
+
+## Shared Variables
+
+Spark provides two types of shared variables:
+
+### Broadcast Variables
+
+Broadcast variables allow you to keep a read-only variable cached on each machine rather than shipping a copy of it with tasks.
+
+<CodeGroup>
+
+```python Python
+broadcastVar = sc.broadcast([1, 2, 3])
+broadcastVar.value  # [1, 2, 3]
+```
+
+```scala Scala
+val broadcastVar = sc.broadcast(Array(1, 2, 3))
+broadcastVar.value  // Array(1, 2, 3)
+```
+
+```java Java
+Broadcast<int[]> broadcastVar = sc.broadcast(new int[] {1, 2, 3});
+broadcastVar.value();  // returns [1, 2, 3]
+```
+
+</CodeGroup>
+
+### Accumulators
+
+Accumulators are variables that are only "added" to through an associative and commutative operation. They can be used to implement counters or sums.
+
+<CodeGroup>
+
+```python Python
+accum = sc.accumulator(0)
+sc.parallelize([1, 2, 3, 4]).foreach(lambda x: accum.add(x))
+accum.value  # 10
+```
+
+```scala Scala
+val accum = sc.longAccumulator("My Accumulator")
+sc.parallelize(Array(1, 2, 3, 4)).foreach(x => accum.add(x))
+accum.value  // 10
+```
+
+</CodeGroup>
+
+<Warning>
+Only the driver program can read the accumulator's value. Tasks running on the cluster can only add to it.
+</Warning>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Cluster Overview" icon="server" href="/core/cluster-overview">
+    Understand Spark's cluster deployment modes
+  </Card>
+  <Card title="Job Scheduling" icon="calendar" href="/core/job-scheduling">
+    Learn about resource allocation and scheduling
+  </Card>
+</CardGroup>

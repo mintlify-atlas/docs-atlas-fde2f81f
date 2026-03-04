@@ -1,0 +1,537 @@
+---
+title: "Installation"
+description: "Detailed instructions for installing Apache Spark on different platforms and building from source."
+---
+
+## System Requirements
+
+Before installing Spark, ensure your system meets these requirements:
+
+- **Java**: Java 17 or 21 (Java 17+ required)
+- **Python**: Python 3.10+ (for PySpark)
+- **Scala**: 2.13 (automatically included in Spark distribution)
+- **R**: R 3.5+ (for SparkR - deprecated)
+- **Operating System**: Linux, macOS, or Windows
+- **Architecture**: x86_64 or ARM64
+
+<Note>
+Spark runs on both Windows and UNIX-like systems. Make sure Java is in your PATH or JAVA_HOME is set.
+</Note>
+
+## Pre-Built Packages
+
+The easiest way to get started is downloading a pre-built package.
+
+<Steps>
+  <Step title="Download Spark">
+    Visit the [Spark downloads page](https://spark.apache.org/downloads.html) and download a pre-built package.
+    
+    Choose a package type:
+    - **Pre-built for Hadoop**: Includes Hadoop libraries (recommended for most users)
+    - **Pre-built without Hadoop**: Smaller package, provide Hadoop separately
+  </Step>
+  
+  <Step title="Extract the archive">
+    ```bash
+    tar -xzf spark-4.0.0-bin-hadoop3.tgz
+    cd spark-4.0.0-bin-hadoop3
+    ```
+  </Step>
+  
+  <Step title="Set up environment (optional)">
+    Add Spark to your PATH:
+    
+    ```bash
+    # Add to ~/.bashrc or ~/.zshrc
+    export SPARK_HOME=/path/to/spark
+    export PATH=$SPARK_HOME/bin:$PATH
+    ```
+  </Step>
+  
+  <Step title="Verify installation">
+    Test your installation:
+    
+    ```bash
+    ./bin/spark-shell --version
+    ```
+  </Step>
+</Steps>
+
+## Installation by Platform
+
+<Tabs>
+  <Tab title="Linux">
+    ### Ubuntu/Debian
+    
+    Install Java first:
+    
+    ```bash
+    # Install Java 17
+    sudo apt update
+    sudo apt install openjdk-17-jdk
+    
+    # Verify installation
+    java -version
+    ```
+    
+    Download and extract Spark:
+    
+    ```bash
+    # Download Spark
+    wget https://downloads.apache.org/spark/spark-4.0.0/spark-4.0.0-bin-hadoop3.tgz
+    
+    # Extract
+    tar -xzf spark-4.0.0-bin-hadoop3.tgz
+    sudo mv spark-4.0.0-bin-hadoop3 /opt/spark
+    
+    # Set environment variables
+    echo 'export SPARK_HOME=/opt/spark' >> ~/.bashrc
+    echo 'export PATH=$SPARK_HOME/bin:$PATH' >> ~/.bashrc
+    source ~/.bashrc
+    ```
+    
+    ### RHEL/CentOS/Fedora
+    
+    ```bash
+    # Install Java 17
+    sudo dnf install java-17-openjdk-devel
+    
+    # Download and install Spark (same as above)
+    wget https://downloads.apache.org/spark/spark-4.0.0/spark-4.0.0-bin-hadoop3.tgz
+    tar -xzf spark-4.0.0-bin-hadoop3.tgz
+    sudo mv spark-4.0.0-bin-hadoop3 /opt/spark
+    ```
+  </Tab>
+  
+  <Tab title="macOS">
+    ### Using Homebrew (Recommended)
+    
+    ```bash
+    # Install Java
+    brew install openjdk@17
+    
+    # Install Spark
+    brew install apache-spark
+    ```
+    
+    ### Manual Installation
+    
+    ```bash
+    # Install Java from Homebrew or download from Adoptium
+    brew install openjdk@17
+    
+    # Download Spark
+    curl -O https://downloads.apache.org/spark/spark-4.0.0/spark-4.0.0-bin-hadoop3.tgz
+    
+    # Extract
+    tar -xzf spark-4.0.0-bin-hadoop3.tgz
+    sudo mv spark-4.0.0-bin-hadoop3 /usr/local/spark
+    
+    # Add to PATH
+    echo 'export SPARK_HOME=/usr/local/spark' >> ~/.zshrc
+    echo 'export PATH=$SPARK_HOME/bin:$PATH' >> ~/.zshrc
+    source ~/.zshrc
+    ```
+  </Tab>
+  
+  <Tab title="Windows">
+    ### Prerequisites
+    
+    1. Install Java 17 or 21:
+       - Download from [Adoptium](https://adoptium.net/temurin/releases/?version=17)
+       - Install and set JAVA_HOME environment variable
+    
+    2. Download Spark:
+       - Visit [Spark downloads](https://spark.apache.org/downloads.html)
+       - Download the .tgz file
+    
+    ### Installation Steps
+    
+    1. Extract the archive using 7-Zip or similar tool
+    2. Move to `C:\spark`
+    3. Set environment variables:
+       - `SPARK_HOME = C:\spark`
+       - Add `%SPARK_HOME%\bin` to PATH
+    
+    4. Install Hadoop winutils (required for Windows):
+       ```powershell
+       # Download winutils.exe
+       # Place in C:\hadoop\bin
+       # Set HADOOP_HOME = C:\hadoop
+       ```
+    
+    ### Run Spark
+    
+    ```powershell
+    # Test installation
+    spark-shell --version
+    
+    # Launch PySpark (if Python is installed)
+    pyspark
+    ```
+    
+    <Warning>
+    Windows users need winutils.exe for Hadoop compatibility. Download it from the [winutils repository](https://github.com/steveloughran/winutils).
+    </Warning>
+  </Tab>
+  
+  <Tab title="Docker">
+    Run Spark in a Docker container:
+    
+    ```bash
+    # Pull the official Spark image
+    docker pull apache/spark:latest
+    
+    # Run PySpark
+    docker run -it apache/spark:latest /opt/spark/bin/pyspark
+    
+    # Run Spark shell
+    docker run -it apache/spark:latest /opt/spark/bin/spark-shell
+    
+    # Run a Spark application
+    docker run -v /path/to/app:/app apache/spark:latest \
+      /opt/spark/bin/spark-submit /app/my_app.py
+    ```
+    
+    ### Custom Dockerfile
+    
+    ```dockerfile
+    FROM apache/spark:latest
+    
+    # Install additional Python packages
+    RUN pip install pandas numpy matplotlib
+    
+    # Copy your application
+    COPY my_app.py /app/my_app.py
+    
+    # Set working directory
+    WORKDIR /app
+    ```
+  </Tab>
+</Tabs>
+
+## Installing PySpark
+
+Install PySpark via pip for Python development.
+
+### Using pip
+
+```bash
+# Install PySpark
+pip install pyspark
+
+# Install specific version
+pip install pyspark==4.0.0
+
+# Verify installation
+python -c "import pyspark; print(pyspark.__version__)"
+```
+
+### Using Conda
+
+```bash
+# Create a new environment
+conda create -n spark python=3.11
+conda activate spark
+
+# Install PySpark
+conda install -c conda-forge pyspark
+```
+
+### In Your Project
+
+Add to `requirements.txt`:
+
+```text
+pyspark==4.0.0
+pandas>=2.0.0
+numpy>=1.24.0
+```
+
+Or `setup.py`:
+
+```python
+setup(
+    name="my-spark-app",
+    install_requires=[
+        'pyspark==4.0.0',
+    ],
+)
+```
+
+## Building from Source
+
+Build Spark from source for the latest features or custom configurations.
+
+### Prerequisites
+
+- **Maven**: 3.9.12 or later
+- **Java**: 17 or 21
+- **Git**: To clone the repository
+
+<Steps>
+  <Step title="Clone the repository">
+    ```bash
+    git clone https://github.com/apache/spark.git
+    cd spark
+    ```
+  </Step>
+  
+  <Step title="Configure Maven memory">
+    ```bash
+    export MAVEN_OPTS="-Xss64m -Xmx4g -Xms4g -XX:ReservedCodeCacheSize=128m"
+    ```
+  </Step>
+  
+  <Step title="Build Spark">
+    Basic build:
+    
+    ```bash
+    ./build/mvn -DskipTests clean package
+    ```
+    
+    This creates a runnable distribution in `assembly/target/scala-2.13/`.
+  </Step>
+</Steps>
+
+### Build with Specific Features
+
+<Tabs>
+  <Tab title="YARN Support">
+    ```bash
+    ./build/mvn -Pyarn -Dhadoop.version=3.4.3 -DskipTests clean package
+    ```
+  </Tab>
+  
+  <Tab title="Hive Support">
+    ```bash
+    ./build/mvn -Pyarn -Phive -Phive-thriftserver -DskipTests clean package
+    ```
+  </Tab>
+  
+  <Tab title="Kubernetes Support">
+    ```bash
+    ./build/mvn -Pkubernetes -DskipTests clean package
+    ```
+  </Tab>
+  
+  <Tab title="All Features">
+    ```bash
+    ./build/mvn -Pyarn -Phive -Phive-thriftserver -Pkubernetes \
+      -Dhadoop.version=3.4.3 -DskipTests clean package
+    ```
+  </Tab>
+</Tabs>
+
+### Build a Distribution
+
+Create a complete distribution like the official releases:
+
+```bash
+./dev/make-distribution.sh --name custom-spark --pip --r --tgz \
+  -Psparkr -Phive -Phive-thriftserver -Pyarn -Pkubernetes
+```
+
+This creates a `.tgz` file in the project root with:
+- Compiled binaries
+- Python pip package
+- R package
+- All selected features
+
+### Building with SBT
+
+SBT provides faster iterative compilation for development:
+
+```bash
+# Basic build
+./build/sbt package
+
+# Interactive mode (faster for multiple builds)
+./build/sbt
+sbt> package
+sbt> test
+```
+
+Configure SBT memory in `.jvmopts`:
+
+```text
+-Xmx4g
+-XX:ReservedCodeCacheSize=1g
+```
+
+## Hadoop Version Compatibility
+
+<Warning>
+Spark must be built against the same Hadoop version as your cluster. Protocol changes between Hadoop versions can cause compatibility issues.
+</Warning>
+
+### Specifying Hadoop Version
+
+```bash
+# Hadoop 3.3.x
+./build/mvn -Pyarn -Dhadoop.version=3.3.6 -DskipTests clean package
+
+# Hadoop 3.4.x
+./build/mvn -Pyarn -Dhadoop.version=3.4.3 -DskipTests clean package
+```
+
+### Hadoop-Free Build
+
+For YARN deployments, build without bundled Hadoop to avoid classpath conflicts:
+
+```bash
+./build/mvn -Phadoop-provided -Pyarn -DskipTests clean package
+```
+
+Provide Hadoop libraries through `yarn.application.classpath`.
+
+## Running Tests
+
+Verify your installation by running tests.
+
+### Test with Maven
+
+```bash
+# Run all tests
+./build/mvn test
+
+# Run specific module tests
+./build/mvn -pl :spark-sql_2.13 test
+
+# Run specific test suite
+./build/mvn -Dtest=DataFrameSuite test
+```
+
+### Test with SBT
+
+```bash
+# Run all tests
+./build/sbt test
+
+# Run specific test
+./build/sbt "testOnly org.apache.spark.sql.DataFrameSuite"
+```
+
+### PySpark Tests
+
+```bash
+# Build with Hive first
+./build/mvn -DskipTests clean package -Phive
+
+# Run Python tests
+./python/run-tests
+
+# Run specific module
+./python/run-tests --modules=pyspark-sql
+```
+
+<Note>
+Tests require significant time and resources. Use `-DskipTests` during development builds.
+</Note>
+
+## Configuration
+
+### Essential Environment Variables
+
+```bash
+# Java installation
+export JAVA_HOME=/path/to/java17
+
+# Spark installation
+export SPARK_HOME=/path/to/spark
+export PATH=$SPARK_HOME/bin:$PATH
+
+# Optional: Default master URL
+export MASTER=spark://host:7077
+
+# Optional: Hadoop configuration
+export HADOOP_CONF_DIR=/etc/hadoop/conf
+```
+
+### Spark Configuration Files
+
+Copy and customize configuration templates:
+
+```bash
+cd $SPARK_HOME/conf
+
+# Copy templates
+cp spark-defaults.conf.template spark-defaults.conf
+cp spark-env.sh.template spark-env.sh
+cp log4j2.properties.template log4j2.properties
+```
+
+Edit `spark-defaults.conf` for default settings:
+
+```properties
+spark.master                     spark://master:7077
+spark.eventLog.enabled           true
+spark.eventLog.dir               hdfs://namenode:8021/spark-logs
+spark.serializer                 org.apache.spark.serializer.KryoSerializer
+spark.driver.memory              4g
+spark.executor.memory            4g
+```
+
+## Troubleshooting
+
+### Java Version Issues
+
+```bash
+# Check Java version
+java -version
+
+# If wrong version, update JAVA_HOME
+export JAVA_HOME=/path/to/java17
+```
+
+### Memory Errors During Build
+
+```bash
+# Increase Maven memory
+export MAVEN_OPTS="-Xmx6g -XX:ReservedCodeCacheSize=256m"
+
+# Or use build/mvn (automatically sets memory)
+./build/mvn clean package
+```
+
+### Permission Errors
+
+```bash
+# Don't run as root
+# Fix ownership if needed
+sudo chown -R $USER:$USER /path/to/spark
+```
+
+### Filename Too Long (Encrypted Filesystems)
+
+If you encounter "Filename too long" errors on encrypted filesystems:
+
+1. Edit `pom.xml` and add to scala-maven-plugin:
+   ```xml
+   <arg>-Xmax-classfile-name</arg>
+   <arg>128</arg>
+   ```
+
+2. Edit `project/SparkBuild.scala` and add:
+   ```scala
+   scalacOptions in Compile ++= Seq("-Xmax-classfile-name", "128")
+   ```
+
+## Next Steps
+
+Now that you have Spark installed:
+
+<CardGroup cols={2}>
+  <Card title="Quick Start Tutorial" icon="rocket" href="/quickstart">
+    Try the interactive tutorial to learn Spark basics
+  </Card>
+  <Card title="Configuration Guide" icon="gear" href="https://spark.apache.org/docs/latest/configuration.html">
+    Customize Spark for your needs
+  </Card>
+  <Card title="Cluster Deployment" icon="server" href="https://spark.apache.org/docs/latest/cluster-overview.html">
+    Deploy Spark on a cluster
+  </Card>
+  <Card title="Programming Guides" icon="book" href="https://spark.apache.org/docs/latest/sql-programming-guide.html">
+    Deep dive into Spark's APIs
+  </Card>
+</CardGroup>

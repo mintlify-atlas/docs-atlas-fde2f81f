@@ -1,0 +1,426 @@
+---
+title: Working with Data Sources
+description: Learn to read and write data from various sources including Parquet, JSON, CSV, JDBC, and more
+---
+
+Spark SQL supports operating on a variety of data sources through the DataFrame interface. You can use relational transformations and SQL queries on data from any supported source.
+
+## Generic Load/Save Functions
+
+The default data source is Parquet (unless configured otherwise via `spark.sql.sources.default`):
+
+<CodeGroup>
+```python Python
+# Load and save with default format (Parquet)
+df = spark.read.load("examples/src/main/resources/users.parquet")
+df.select("name", "favorite_color").write.save("namesAndFavColors.parquet")
+```
+
+```scala Scala
+val df = spark.read.load("examples/src/main/resources/users.parquet")
+df.select("name", "favorite_color").write.save("namesAndFavColors.parquet")
+```
+
+```java Java
+Dataset<Row> df = spark.read().load("examples/src/main/resources/users.parquet");
+df.select("name", "favorite_color").write().save("namesAndFavColors.parquet");
+```
+</CodeGroup>
+
+## Manually Specifying Options
+
+You can specify the data source format and pass additional options:
+
+### JSON Files
+
+<CodeGroup>
+```python Python
+# Read JSON with options
+df = spark.read.load(
+    "examples/src/main/resources/people.json",
+    format="json"
+)
+
+# Save as Parquet
+df.select("name", "age").write.save(
+    "namesAndAges.parquet",
+    format="parquet"
+)
+```
+
+```scala Scala
+val df = spark.read.format("json")
+  .load("examples/src/main/resources/people.json")
+
+df.select("name", "age").write.format("parquet")
+  .save("namesAndAges.parquet")
+```
+
+```java Java
+Dataset<Row> df = spark.read().format("json")
+  .load("examples/src/main/resources/people.json");
+
+df.select("name", "age").write().format("parquet")
+  .save("namesAndAges.parquet");
+```
+</CodeGroup>
+
+<Info>
+Built-in data sources have short names: `json`, `parquet`, `jdbc`, `orc`, `csv`, `text`. You can also use fully qualified names like `org.apache.spark.sql.parquet`.
+</Info>
+
+### CSV Files
+
+<CodeGroup>
+```python Python
+# Read CSV with options
+df = spark.read.load(
+    "examples/src/main/resources/people.csv",
+    format="csv",
+    sep=";",
+    inferSchema="true",
+    header="true"
+)
+```
+
+```scala Scala
+val df = spark.read.format("csv")
+  .option("sep", ";")
+  .option("inferSchema", "true")
+  .option("header", "true")
+  .load("examples/src/main/resources/people.csv")
+```
+
+```java Java
+Dataset<Row> df = spark.read().format("csv")
+  .option("sep", ";")
+  .option("inferSchema", "true")
+  .option("header", "true")
+  .load("examples/src/main/resources/people.csv");
+```
+</CodeGroup>
+
+## Run SQL on Files Directly
+
+You can query files directly with SQL without loading them into a DataFrame:
+
+```sql
+SELECT * FROM parquet.`examples/src/main/resources/users.parquet`
+```
+
+<CodeGroup>
+```python Python
+df = spark.sql("SELECT * FROM parquet.`examples/src/main/resources/users.parquet`")
+```
+
+```scala Scala
+val df = spark.sql("SELECT * FROM parquet.`examples/src/main/resources/users.parquet`")
+```
+
+```java Java
+Dataset<Row> df = spark.sql("SELECT * FROM parquet.`examples/src/main/resources/users.parquet`");
+```
+</CodeGroup>
+
+## Save Modes
+
+Save operations can specify how to handle existing data:
+
+<ResponseField name="error" type="default">
+  When saving a DataFrame, if data already exists, an exception is thrown.
+</ResponseField>
+
+<ResponseField name="append">
+  When saving a DataFrame, if data already exists, contents are appended to existing data.
+</ResponseField>
+
+<ResponseField name="overwrite">
+  When saving a DataFrame, if data already exists, existing data is overwritten.
+</ResponseField>
+
+<ResponseField name="ignore">
+  When saving a DataFrame, if data already exists, the save operation does not save contents and does not change existing data.
+</ResponseField>
+
+<CodeGroup>
+```python Python
+df.write.mode("overwrite").save("output.parquet")
+df.write.mode("append").save("output.parquet")
+```
+
+```scala Scala
+df.write.mode("overwrite").save("output.parquet")
+df.write.mode("append").save("output.parquet")
+```
+
+```java Java
+df.write().mode("overwrite").save("output.parquet");
+df.write().mode("append").save("output.parquet");
+```
+</CodeGroup>
+
+<Warning>
+Save modes do not utilize locking and are not atomic. When performing an overwrite, data is deleted before writing new data.
+</Warning>
+
+## Parquet Files
+
+[Parquet](https://parquet.apache.org) is a columnar format supported by many data processing systems. Spark SQL provides support for reading and writing Parquet files that automatically preserves the schema.
+
+### Loading Parquet Files
+
+<CodeGroup>
+```python Python
+# Read Parquet file
+df = spark.read.parquet("examples/src/main/resources/users.parquet")
+
+# Write Parquet file
+df.write.parquet("users_output.parquet")
+```
+
+```scala Scala
+val df = spark.read.parquet("examples/src/main/resources/users.parquet")
+df.write.parquet("users_output.parquet")
+```
+
+```java Java
+Dataset<Row> df = spark.read().parquet("examples/src/main/resources/users.parquet");
+df.write().parquet("users_output.parquet");
+```
+</CodeGroup>
+
+### Partition Discovery
+
+Table partitioning is a common optimization. Spark SQL automatically discovers and infers partitioning information:
+
+```
+path/to/table/
+├── gender=male/
+│   ├── country=US/
+│   │   └── data.parquet
+│   └── country=CN/
+│       └── data.parquet
+└── gender=female/
+    ├── country=US/
+    │   └── data.parquet
+    └── country=CN/
+        └── data.parquet
+```
+
+When you read `path/to/table`, Spark SQL automatically extracts `gender` and `country` as partitioning columns:
+
+<CodeGroup>
+```python Python
+df = spark.read.parquet("path/to/table")
+df.printSchema()
+# root
+# |-- name: string
+# |-- age: long
+# |-- gender: string
+# |-- country: string
+```
+
+```scala Scala
+val df = spark.read.parquet("path/to/table")
+df.printSchema()
+```
+</CodeGroup>
+
+<Note>
+Partition column data types are automatically inferred. You can disable automatic inference by setting `spark.sql.sources.partitionColumnTypeInference.enabled` to `false`.
+</Note>
+
+### Schema Merging
+
+Parquet supports schema evolution. Spark SQL can automatically detect and merge schemas from multiple Parquet files:
+
+<CodeGroup>
+```python Python
+# Enable schema merging
+df = spark.read.option("mergeSchema", "true").parquet("path/to/table")
+```
+
+```scala Scala
+val df = spark.read.option("mergeSchema", "true").parquet("path/to/table")
+```
+</CodeGroup>
+
+Or set the global option:
+
+```python
+spark.conf.set("spark.sql.parquet.mergeSchema", "true")
+```
+
+## JDBC Databases
+
+Spark SQL can load data from JDBC databases:
+
+<CodeGroup>
+```python Python
+# Read from JDBC
+df = spark.read \
+    .format("jdbc") \
+    .option("url", "jdbc:postgresql:dbserver") \
+    .option("dbtable", "schema.tablename") \
+    .option("user", "username") \
+    .option("password", "password") \
+    .load()
+
+# Write to JDBC
+df.write \
+    .format("jdbc") \
+    .option("url", "jdbc:postgresql:dbserver") \
+    .option("dbtable", "schema.tablename") \
+    .option("user", "username") \
+    .option("password", "password") \
+    .save()
+```
+
+```scala Scala
+// Read from JDBC
+val df = spark.read
+  .format("jdbc")
+  .option("url", "jdbc:postgresql:dbserver")
+  .option("dbtable", "schema.tablename")
+  .option("user", "username")
+  .option("password", "password")
+  .load()
+
+// Write to JDBC
+df.write
+  .format("jdbc")
+  .option("url", "jdbc:postgresql:dbserver")
+  .option("dbtable", "schema.tablename")
+  .option("user", "username")
+  .option("password", "password")
+  .save()
+```
+
+```java Java
+// Read from JDBC
+Dataset<Row> df = spark.read()
+  .format("jdbc")
+  .option("url", "jdbc:postgresql:dbserver")
+  .option("dbtable", "schema.tablename")
+  .option("user", "username")
+  .option("password", "password")
+  .load();
+```
+</CodeGroup>
+
+<Warning>
+Make sure the JDBC driver JAR is included in your Spark classpath.
+</Warning>
+
+## Bucketing, Sorting and Partitioning
+
+For file-based data sources, you can optimize output with bucketing, sorting, and partitioning:
+
+### Partitioning
+
+<CodeGroup>
+```python Python
+# Partition by a column
+df.write.partitionBy("favorite_color").parquet("namesPartByColor.parquet")
+```
+
+```scala Scala
+df.write.partitionBy("favorite_color").parquet("namesPartByColor.parquet")
+```
+
+```java Java
+df.write().partitionBy("favorite_color").parquet("namesPartByColor.parquet");
+```
+</CodeGroup>
+
+### Bucketing
+
+Bucketing is applicable only to persistent tables:
+
+<CodeGroup>
+```python Python
+# Bucket and sort data
+df.write \
+    .bucketBy(42, "name") \
+    .sortBy("age") \
+    .saveAsTable("people_bucketed")
+```
+
+```scala Scala
+df.write
+  .bucketBy(42, "name")
+  .sortBy("age")
+  .saveAsTable("people_bucketed")
+```
+</CodeGroup>
+
+```sql SQL
+CREATE TABLE people_bucketed
+USING parquet
+CLUSTERED BY(name) INTO 42 BUCKETS
+AS SELECT * FROM people;
+```
+
+### Combined Partitioning and Bucketing
+
+<CodeGroup>
+```python Python
+df.write \
+    .partitionBy("favorite_color") \
+    .bucketBy(42, "name") \
+    .saveAsTable("users_partitioned_bucketed")
+```
+
+```scala Scala
+df.write
+  .partitionBy("favorite_color")
+  .bucketBy(42, "name")
+  .saveAsTable("users_partitioned_bucketed")
+```
+</CodeGroup>
+
+<Info>
+**Partitioning** creates a directory structure and is limited to low-cardinality columns. **Bucketing** distributes data across a fixed number of buckets and works well with high-cardinality columns.
+</Info>
+
+## Supported Data Formats
+
+Spark SQL supports these built-in data sources:
+
+<CardGroup cols={2}>
+  <Card title="Parquet" icon="file">
+    Columnar format with automatic schema preservation
+  </Card>
+  <Card title="ORC" icon="file">
+    Optimized Row Columnar format
+  </Card>
+  <Card title="JSON" icon="brackets-curly">
+    Line-delimited JSON files
+  </Card>
+  <Card title="CSV" icon="file-csv">
+    Comma-separated values with header support
+  </Card>
+  <Card title="Text" icon="file-lines">
+    Plain text files
+  </Card>
+  <Card title="Avro" icon="file">
+    Binary format with schema evolution
+  </Card>
+  <Card title="Protobuf" icon="file">
+    Protocol buffer format
+  </Card>
+  <Card title="JDBC" icon="database">
+    Relational databases via JDBC
+  </Card>
+</CardGroup>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Performance Tuning" icon="gauge" href="/sql/performance-tuning">
+    Learn to optimize your data source operations
+  </Card>
+  <Card title="Distributed SQL Engine" icon="server" href="/sql/distributed-sql-engine">
+    Use Spark as a distributed query engine
+  </Card>
+</CardGroup>

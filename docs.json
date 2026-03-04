@@ -1,122 +1,152 @@
 {
   "$schema": "https://mintlify.com/docs.json",
-  "theme": "mint",
-  "name": "Mint Starter Kit",
+  "name": "Apache Spark",
+  "theme": "sequoia",
   "colors": {
-    "primary": "#16A34A",
-    "light": "#07C983",
-    "dark": "#15803D"
+    "primary": "#d8774b",
+    "light": "#4d4b4e",
+    "dark": "#efeeeb"
   },
-  "favicon": "/favicon.svg",
+
+  "logo": {
+    "light": "https://media.brand.dev/cf9e1bcf-507f-49f7-be36-43262a1537ac.png",
+    "dark": "https://media.brand.dev/cf9e1bcf-507f-49f7-be36-43262a1537ac.png"
+  },
+  "navbar": {
+    "primary": {
+      "type": "github",
+      "href": "https://github.com/apache/spark"
+    }
+  },
+  "footer": {
+    "socials": {
+      "github": "https://github.com/apache/spark"
+    }
+  },
   "navigation": {
     "tabs": [
       {
-        "tab": "Guides",
+        "tab": "Documentation",
         "groups": [
           {
-            "group": "Getting started",
+            "group": "Get Started",
             "pages": [
-              "index",
+              "introduction",
               "quickstart",
-              "development"
+              "installation"
             ]
           },
           {
-            "group": "Customization",
+            "group": "Core Concepts",
             "pages": [
-              "essentials/settings",
-              "essentials/navigation"
+              "core/architecture",
+              "core/rdd-programming",
+              "core/cluster-overview",
+              "core/job-scheduling"
             ]
           },
           {
-            "group": "Writing content",
+            "group": "Spark SQL",
             "pages": [
-              "essentials/markdown",
-              "essentials/code",
-              "essentials/images",
-              "essentials/reusable-snippets"
+              "sql/overview",
+              "sql/getting-started",
+              "sql/data-sources",
+              "sql/performance-tuning",
+              "sql/distributed-sql-engine"
             ]
           },
           {
-            "group": "AI tools",
+            "group": "Structured Streaming",
             "pages": [
-              "ai-tools/cursor",
-              "ai-tools/claude-code",
-              "ai-tools/windsurf"
+              "streaming/structured-streaming-guide",
+              "streaming/programming-guide",
+              "streaming/kafka-integration",
+              "streaming/kinesis-integration"
+            ]
+          },
+          {
+            "group": "Machine Learning",
+            "pages": [
+              "ml/guide",
+              "ml/pipelines",
+              "ml/classification-regression",
+              "ml/clustering",
+              "ml/collaborative-filtering",
+              "ml/features"
+            ]
+          },
+          {
+            "group": "Graph Processing",
+            "pages": [
+              "graphx/programming-guide"
+            ]
+          },
+          {
+            "group": "Deployment",
+            "pages": [
+              "deployment/submitting-applications",
+              "deployment/spark-standalone",
+              "deployment/yarn",
+              "deployment/kubernetes",
+              "deployment/cluster-overview"
+            ]
+          },
+          {
+            "group": "Configuration & Tuning",
+            "pages": [
+              "configuration/spark-config",
+              "configuration/performance-tuning",
+              "configuration/hardware-provisioning",
+              "configuration/security"
+            ]
+          },
+          {
+            "group": "Monitoring",
+            "pages": [
+              "monitoring/web-ui",
+              "monitoring/metrics"
             ]
           }
         ]
       },
       {
-        "tab": "API reference",
+        "tab": "API Reference",
         "groups": [
           {
-            "group": "API documentation",
+            "group": "Programming Languages",
             "pages": [
-              "api-reference/introduction"
+              "api/scala",
+              "api/java",
+              "api/python",
+              "api/r",
+              "api/sql"
             ]
           },
           {
-            "group": "Endpoint examples",
+            "group": "Spark Connect",
             "pages": [
-              "api-reference/endpoint/get",
-              "api-reference/endpoint/create",
-              "api-reference/endpoint/delete",
-              "api-reference/endpoint/webhook"
+              "api/spark-connect-overview",
+              "api/spark-connect-gotchas"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Migration Guides",
+        "groups": [
+          {
+            "group": "Version Migration",
+            "pages": [
+              "migration/overview",
+              "migration/sql-migration",
+              "migration/ml-migration",
+              "migration/core-migration",
+              "migration/pyspark-migration",
+              "migration/sparkr-migration"
             ]
           }
         ]
       }
-    ],
-    "global": {
-      "anchors": [
-        {
-          "anchor": "Documentation",
-          "href": "https://mintlify.com/docs",
-          "icon": "book-open-cover"
-        },
-        {
-          "anchor": "Blog",
-          "href": "https://mintlify.com/blog",
-          "icon": "newspaper"
-        }
-      ]
-    }
-  },
-  "logo": {
-    "light": "/logo/light.svg",
-    "dark": "/logo/dark.svg"
-  },
-  "navbar": {
-    "links": [
-      {
-        "label": "Support",
-        "href": "mailto:hi@mintlify.com"
-      }
-    ],
-    "primary": {
-      "type": "button",
-      "label": "Dashboard",
-      "href": "https://dashboard.mintlify.com"
-    }
-  },
-  "contextual": {
-    "options": [
-     "copy",
-     "view",
-     "chatgpt",
-     "claude",
-     "perplexity",
-     "mcp",
-     "cursor",
-     "vscode"
-   ]
-  },
-  "footer": {
-    "socials": {
-      "x": "https://x.com/mintlify",
-      "github": "https://github.com/mintlify",
-      "linkedin": "https://linkedin.com/company/mintlify"
-    }
+    ]
   }
 }

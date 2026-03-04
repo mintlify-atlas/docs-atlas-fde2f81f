@@ -1,0 +1,102 @@
+---
+title: Cluster Mode Overview
+description: Understand the components and architecture of Spark cluster deployments
+---
+
+This document gives a short overview of how Spark runs on clusters, to make it easier to understand the components involved.
+
+## Components
+
+Spark applications run as independent sets of processes on a cluster, coordinated by the `SparkContext` object in your main program (called the _driver program_).
+
+Specifically, to run on a cluster, the SparkContext can connect to several types of _cluster managers_ (either Spark's own standalone cluster manager, YARN or Kubernetes), which allocate resources across applications. Once connected, Spark acquires *executors* on nodes in the cluster, which are processes that run computations and store data for your application.
+
+Next, it sends your application code (defined by JAR or Python files passed to SparkContext) to the executors. Finally, SparkContext sends *tasks* to the executors to run.
+
+<Frame>
+  <img src="/images/cluster-overview.png" alt="Spark cluster components" />
+</Frame>
+
+## Architecture Highlights
+
+There are several useful things to note about this architecture:
+
+<CardGroup cols={2}>
+  <Card title="Process Isolation" icon="shield">
+    Each application gets its own executor processes, which stay up for the duration of the whole application and run tasks in multiple threads. This isolates applications from each other on both the scheduling side and executor side.
+  </Card>
+  <Card title="Cluster Manager Agnostic" icon="gear">
+    Spark is agnostic to the underlying cluster manager. As long as it can acquire executor processes, and these communicate with each other, it is relatively easy to run it even on a cluster manager that also supports other applications.
+  </Card>
+  <Card title="Network Addressability" icon="network-wired">
+    The driver program must listen for and accept incoming connections from its executors throughout its lifetime. The driver program must be network addressable from the worker nodes.
+  </Card>
+  <Card title="Network Proximity" icon="location-dot">
+    Because the driver schedules tasks on the cluster, it should be run close to the worker nodes, preferably on the same local area network. If you'd like to send requests remotely, open an RPC to the driver rather than running a driver far away from the worker nodes.
+  </Card>
+</CardGroup>
+
+## Cluster Manager Types
+
+The system currently supports several cluster managers:
+
+<CardGroup cols={3}>
+  <Card title="Standalone" icon="server" href="/deployment/spark-standalone">
+    A simple cluster manager included with Spark that makes it easy to set up a cluster
+  </Card>
+  <Card title="Hadoop YARN" icon="elephant" href="/deployment/yarn">
+    The resource manager in Hadoop 3
+  </Card>
+  <Card title="Kubernetes" icon="dharmachakra" href="/deployment/kubernetes">
+    An open-source system for automating deployment, scaling, and management of containerized applications
+  </Card>
+</CardGroup>
+
+## Submitting Applications
+
+Applications can be submitted to a cluster of any type using the `spark-submit` script. See the [application submission guide](submitting-applications) for details on how to do this.
+
+## Monitoring
+
+Each driver program has a web UI, typically on port 4040, that displays information about running tasks, executors, and storage usage.
+
+<Steps>
+  <Step title="Access the Web UI">
+    Simply go to `http://<driver-node>:4040` in a web browser to access this UI.
+  </Step>
+  <Step title="View Application Metrics">
+    The web UI shows:
+    - Running and completed tasks
+    - Executor status and resource usage
+    - Storage information
+    - Environment configuration
+    - SQL query execution details
+  </Step>
+</Steps>
+
+<Info>
+The [monitoring guide](monitoring) describes other monitoring options available for Spark applications.
+</Info>
+
+## Job Scheduling
+
+Spark gives control over resource allocation both _across_ applications (at the level of the cluster manager) and _within_ applications (if multiple computations are happening on the same SparkContext).
+
+The [job scheduling overview](job-scheduling) describes this in more detail.
+
+## Glossary
+
+The following table summarizes terms you'll see used to refer to cluster concepts:
+
+| Term | Meaning |
+|------|----------|
+| **Application** | User program built on Spark. Consists of a _driver program_ and _executors_ on the cluster |
+| **Application jar** | A jar containing the user's Spark application. In some cases users will want to create an "uber jar" containing their application along with its dependencies. The user's jar should never include Hadoop or Spark libraries, however, these will be added at runtime |
+| **Driver program** | The process running the main() function of the application and creating the SparkContext |
+| **Cluster manager** | An external service for acquiring resources on the cluster (e.g. standalone manager, YARN, Kubernetes) |
+| **Deploy mode** | Distinguishes where the driver process runs. In "cluster" mode, the framework launches the driver inside of the cluster. In "client" mode, the submitter launches the driver outside of the cluster |
+| **Worker node** | Any node that can run application code in the cluster |
+| **Executor** | A process launched for an application on a worker node, that runs tasks and keeps data in memory or disk storage across them. Each application has its own executors |
+| **Task** | A unit of work that will be sent to one executor |
+| **Job** | A parallel computation consisting of multiple tasks that gets spawned in response to a Spark action (e.g. `save`, `collect`); you'll see this term used in the driver's logs |
+| **Stage** | Each job gets divided into smaller sets of tasks called _stages_ that depend on each other (similar to the map and reduce stages in MapReduce); you'll see this term used in the driver's logs |

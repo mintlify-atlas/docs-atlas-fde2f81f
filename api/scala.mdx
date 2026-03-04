@@ -1,0 +1,160 @@
+---
+title: Scala API Reference
+description: Comprehensive reference for Apache Spark's Scala API, including key classes and packages for Dataset, DataFrame, and streaming operations
+---
+
+The Scala API is Spark's primary API, providing strongly-typed Dataset and DataFrame operations with functional programming capabilities.
+
+## API Documentation
+
+Access the complete Scala API documentation (Scaladoc) at:
+
+**[Spark Scala API (Scaladoc)](https://spark.apache.org/docs/latest/api/scala/org/apache/spark/index.html)**
+
+## Core Packages
+
+### org.apache.spark.sql
+
+The main package for working with structured data. You'll use this package for most DataFrame and Dataset operations.
+
+**Key Classes:**
+
+- **[SparkSession](https://spark.apache.org/docs/latest/api/scala/org/apache/spark/sql/SparkSession.html)** - Entry point for Spark functionality. Use this to create DataFrames, read data, and configure Spark.
+- **[Dataset[T]](https://spark.apache.org/docs/latest/api/scala/org/apache/spark/sql/Dataset.html)** - Strongly-typed distributed collection of data. Provides type-safe operations.
+- **[DataFrame](https://spark.apache.org/docs/latest/api/scala/org/apache/spark/sql/DataFrame.html)** - Type alias for `Dataset[Row]`. Use for semi-structured data.
+- **[Column](https://spark.apache.org/docs/latest/api/scala/org/apache/spark/sql/Column.html)** - Represents a column in a DataFrame.
+- **[Row](https://spark.apache.org/docs/latest/api/scala/org/apache/spark/sql/Row.html)** - Represents a row of data.
+- **[functions](https://spark.apache.org/docs/latest/api/scala/org/apache/spark/sql/functions$.html)** - Built-in functions for DataFrame operations.
+
+### org.apache.spark.sql.types
+
+Data types for Spark SQL schemas.
+
+**Key Classes:**
+
+- **[DataType](https://spark.apache.org/docs/latest/api/scala/org/apache/spark/sql/types/DataType.html)** - Base type for all data types
+- **[StructType](https://spark.apache.org/docs/latest/api/scala/org/apache/spark/sql/types/StructType.html)** - Schema definition for DataFrames
+- **[StructField](https://spark.apache.org/docs/latest/api/scala/org/apache/spark/sql/types/StructField.html)** - Field in a StructType schema
+
+### org.apache.spark.sql.streaming
+
+Structured Streaming API for processing real-time data streams.
+
+**Key Classes:**
+
+- **[DataStreamReader](https://spark.apache.org/docs/latest/api/scala/org/apache/spark/sql/streaming/DataStreamReader.html)** - Read streaming data sources
+- **[DataStreamWriter](https://spark.apache.org/docs/latest/api/scala/org/apache/spark/sql/streaming/DataStreamWriter.html)** - Write streaming data to sinks
+- **[StreamingQuery](https://spark.apache.org/docs/latest/api/scala/org/apache/spark/sql/streaming/StreamingQuery.html)** - Handle to a running streaming query
+- **[StreamingQueryListener](https://spark.apache.org/docs/latest/api/scala/org/apache/spark/sql/streaming/StreamingQueryListener.html)** - Monitor streaming query events
+
+### org.apache.spark.sql.catalog
+
+Manage metadata for databases, tables, functions, and views.
+
+**Key Classes:**
+
+- **[Catalog](https://spark.apache.org/docs/latest/api/scala/org/apache/spark/sql/catalog/Catalog.html)** - Interface for catalog operations
+
+### org.apache.spark
+
+Core Spark functionality (Note: SparkContext and RDD are not supported in Spark Connect).
+
+**Key Classes:**
+
+- **[SparkContext](https://spark.apache.org/docs/latest/api/scala/org/apache/spark/SparkContext.html)** - Main entry point for Spark Classic (not available in Spark Connect)
+- **[SparkConf](https://spark.apache.org/docs/latest/api/scala/org/apache/spark/SparkConf.html)** - Configuration for Spark applications
+
+## Quick Start Example
+
+Here's a simple example to get you started with the Scala API:
+
+```scala
+import org.apache.spark.sql.SparkSession
+import org.apache.spark.sql.functions._
+
+// Create SparkSession
+val spark = SparkSession.builder()
+  .appName("Scala API Example")
+  .master("local[*]")
+  .getOrCreate()
+
+// Create a DataFrame
+val data = Seq(
+  ("Alice", 25, "Engineering"),
+  ("Bob", 30, "Sales"),
+  ("Charlie", 35, "Engineering")
+)
+
+val df = spark.createDataFrame(data)
+  .toDF("name", "age", "department")
+
+// Perform transformations
+val result = df
+  .filter(col("age") > 25)
+  .groupBy("department")
+  .agg(avg("age").as("avg_age"))
+  .orderBy(desc("avg_age"))
+
+// Show results
+result.show()
+
+// Stop the session
+spark.stop()
+```
+
+## Working with Datasets
+
+Datasets provide type-safe operations with compile-time checking:
+
+```scala
+case class Person(name: String, age: Int, department: String)
+
+// Create a strongly-typed Dataset
+val ds = spark.createDataset(Seq(
+  Person("Alice", 25, "Engineering"),
+  Person("Bob", 30, "Sales")
+))
+
+// Type-safe transformations
+val adults = ds.filter(_.age >= 18)
+val names = ds.map(_.name)
+```
+
+## User-Defined Functions (UDFs)
+
+Create custom functions for your transformations:
+
+```scala
+import org.apache.spark.sql.functions.udf
+
+// Define a UDF
+val upperCase = udf((s: String) => s.toUpperCase)
+
+// Use the UDF
+val result = df.withColumn("name_upper", upperCase(col("name")))
+```
+
+## Spark Connect Support
+
+<Info>
+Since Spark 3.5, most Scala APIs are supported in Spark Connect, including Dataset, functions, Column, Catalog, and streaming APIs. However, SparkContext and RDD are not supported.
+</Info>
+
+When using Spark Connect, create your session with the `remote` parameter:
+
+```scala
+val spark = SparkSession.builder()
+  .remote("sc://localhost")
+  .getOrCreate()
+```
+
+## Additional Resources
+
+- [Spark SQL Programming Guide](/docs/sql-programming-guide)
+- [Structured Streaming Guide](/docs/streaming/)
+- [Spark Connect Overview](/docs/api/spark-connect-overview)
+- [Scala API Examples](https://github.com/apache/spark/tree/master/examples/src/main/scala/org/apache/spark/examples)
+
+<Note>
+For the most up-to-date API documentation, always refer to the official Scaladoc linked at the top of this page.
+</Note>

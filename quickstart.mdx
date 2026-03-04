@@ -1,80 +1,466 @@
 ---
-title: "Quickstart"
-description: "Start building awesome documentation in minutes"
+title: "Quick Start"
+description: "Get started with Apache Spark in minutes. Learn the basics through interactive examples using the Spark shell."
 ---
 
-## Get started in three steps
+## Overview
 
-Get your documentation site running locally and make your first customization.
-
-### Step 1: Set up your local environment
-
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
-    
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
-    
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
-
-### Step 2: Deploy your changes
-
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
-    
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
-
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
-
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
-
-### Step 3: Go live
-
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
-
-## Next steps
-
-Now that you have your docs running, explore these key features:
-
-<CardGroup cols={2}>
-
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
-
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
-
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
-
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
-
-</CardGroup>
+This quick start guide provides a hands-on introduction to Apache Spark. You'll learn how to use Spark's interactive shell and write your first application.
 
 <Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
+Before starting, make sure you have Java 17 or 21 installed on your system. Check with `java -version`.
 </Note>
+
+## Download Spark
+
+First, download a packaged release of Spark from the [downloads page](https://spark.apache.org/downloads.html).
+
+<Steps>
+  <Step title="Download the package">
+    Choose a pre-built package for any Hadoop version (or "Hadoop free" binary). Extract the archive:
+    
+    ```bash
+    tar -xzf spark-*.tgz
+    cd spark-*
+    ```
+  </Step>
+  
+  <Step title="Verify Java installation">
+    Ensure Java is available on your PATH or set JAVA_HOME:
+    
+    ```bash
+    java -version
+    # Should show Java 17 or 21
+    ```
+  </Step>
+  
+  <Step title="Test the installation">
+    Run a simple example to verify everything works:
+    
+    ```bash
+    ./bin/run-example SparkPi 10
+    ```
+    
+    You should see output calculating Pi.
+  </Step>
+</Steps>
+
+## Interactive Shell: Python
+
+The easiest way to start learning Spark is through the interactive Python shell.
+
+### Launch PySpark
+
+Start the Python shell:
+
+```bash
+./bin/pyspark
+```
+
+Or if you installed PySpark with pip:
+
+```bash
+pyspark
+```
+
+### Basic Operations
+
+Let's create a DataFrame and perform some basic operations:
+
+```python
+# Read the README file
+textFile = spark.read.text("README.md")
+
+# Count the number of rows
+textFile.count()
+# Output: 126
+
+# Get the first row
+textFile.first()
+# Output: Row(value='# Apache Spark')
+```
+
+### Filtering Data
+
+Transform the DataFrame by filtering rows:
+
+```python
+# Find lines containing "Spark"
+linesWithSpark = textFile.filter(textFile.value.contains("Spark"))
+
+# Count filtered lines
+linesWithSpark.count()
+# Output: 15
+
+# Chain operations together
+textFile.filter(textFile.value.contains("Spark")).count()
+# Output: 15
+```
+
+### Advanced Transformations
+
+Perform more complex operations:
+
+```python
+from pyspark.sql import functions as sf
+
+# Find the line with the most words
+textFile.select(
+    sf.size(sf.split(textFile.value, "\s+")).name("numWords")
+).agg(sf.max(sf.col("numWords"))).collect()
+# Output: [Row(max(numWords)=15)]
+```
+
+### Word Count Example
+
+Implement the classic MapReduce word count:
+
+```python
+# Count words in the file
+wordCounts = textFile.select(
+    sf.explode(sf.split(textFile.value, "\s+")).alias("word")
+).groupBy("word").count()
+
+# Collect and display results
+wordCounts.show()
+```
+
+### Caching Data
+
+Cache frequently accessed data in memory:
+
+```python
+# Cache the dataset
+linesWithSpark.cache()
+
+# First count - loads data into memory
+linesWithSpark.count()
+# Output: 15
+
+# Second count - uses cached data (much faster)
+linesWithSpark.count()
+# Output: 15
+```
+
+<Note>
+Caching is extremely useful when you query the same dataset multiple times or run iterative algorithms.
+</Note>
+
+## Interactive Shell: Scala
+
+If you prefer Scala, you can use the Scala shell instead.
+
+### Launch Spark Shell
+
+```bash
+./bin/spark-shell
+```
+
+### Basic Operations
+
+```scala
+// Read the README file
+val textFile = spark.read.textFile("README.md")
+
+// Count rows
+textFile.count()
+// Output: res0: Long = 126
+
+// Get first row
+textFile.first()
+// Output: res1: String = # Apache Spark
+```
+
+### Filtering and Transformations
+
+```scala
+// Filter lines containing "Spark"
+val linesWithSpark = textFile.filter(line => line.contains("Spark"))
+
+// Count matches
+textFile.filter(line => line.contains("Spark")).count()
+// Output: res3: Long = 15
+```
+
+### Advanced Operations
+
+```scala
+// Find the longest line
+textFile.map(line => line.split(" ").size).reduce((a, b) => Math.max(a, b))
+// Output: res4: Int = 15
+
+// Word count using flatMap
+val wordCounts = textFile.flatMap(line => line.split(" "))
+  .groupByKey(identity)
+  .count()
+
+wordCounts.collect()
+```
+
+## Write Your First Application
+
+Now let's create a standalone Spark application.
+
+<Tabs>
+  <Tab title="Python">
+    Create a file named `simple_app.py`:
+    
+    ```python
+    """simple_app.py"""
+    from pyspark.sql import SparkSession
+    
+    # Create SparkSession
+    spark = SparkSession.builder.appName("SimpleApp").getOrCreate()
+    
+    # Read data
+    logFile = "README.md"
+    logData = spark.read.text(logFile).cache()
+    
+    # Count lines containing 'a' and 'b'
+    numAs = logData.filter(logData.value.contains('a')).count()
+    numBs = logData.filter(logData.value.contains('b')).count()
+    
+    print(f"Lines with a: {numAs}, lines with b: {numBs}")
+    
+    spark.stop()
+    ```
+    
+    Run your application:
+    
+    ```bash
+    # Using spark-submit
+    ./bin/spark-submit --master "local[4]" simple_app.py
+    
+    # Or using Python directly (if PySpark is pip installed)
+    python simple_app.py
+    ```
+    
+    Expected output:
+    ```
+    Lines with a: 46, lines with b: 23
+    ```
+  </Tab>
+  
+  <Tab title="Scala">
+    Create `SimpleApp.scala`:
+    
+    ```scala
+    /* SimpleApp.scala */
+    import org.apache.spark.sql.SparkSession
+    
+    object SimpleApp {
+      def main(args: Array[String]): Unit = {
+        val spark = SparkSession.builder
+          .appName("Simple Application")
+          .getOrCreate()
+        
+        val logFile = "README.md"
+        val logData = spark.read.textFile(logFile).cache()
+        
+        val numAs = logData.filter(line => line.contains("a")).count()
+        val numBs = logData.filter(line => line.contains("b")).count()
+        
+        println(s"Lines with a: $numAs, Lines with b: $numBs")
+        spark.stop()
+      }
+    }
+    ```
+    
+    Create `build.sbt`:
+    
+    ```scala
+    name := "Simple Project"
+    version := "1.0"
+    scalaVersion := "2.13.0"
+    libraryDependencies += "org.apache.spark" %% "spark-sql" % "4.0.0"
+    ```
+    
+    Build and run:
+    
+    ```bash
+    # Package the application
+    sbt package
+    
+    # Run with spark-submit
+    ./bin/spark-submit \
+      --class "SimpleApp" \
+      --master "local[4]" \
+      target/scala-2.13/simple-project_2.13-1.0.jar
+    ```
+  </Tab>
+  
+  <Tab title="Java">
+    Create `SimpleApp.java`:
+    
+    ```java
+    /* SimpleApp.java */
+    import org.apache.spark.sql.SparkSession;
+    import org.apache.spark.sql.Dataset;
+    
+    public class SimpleApp {
+      public static void main(String[] args) {
+        SparkSession spark = SparkSession.builder()
+          .appName("Simple Application")
+          .getOrCreate();
+        
+        String logFile = "README.md";
+        Dataset<String> logData = spark.read().textFile(logFile).cache();
+        
+        long numAs = logData.filter(s -> s.contains("a")).count();
+        long numBs = logData.filter(s -> s.contains("b")).count();
+        
+        System.out.println("Lines with a: " + numAs + ", lines with b: " + numBs);
+        
+        spark.stop();
+      }
+    }
+    ```
+    
+    Create `pom.xml`:
+    
+    ```xml
+    <project>
+      <groupId>com.example</groupId>
+      <artifactId>simple-project</artifactId>
+      <modelVersion>4.0.0</modelVersion>
+      <version>1.0</version>
+      <dependencies>
+        <dependency>
+          <groupId>org.apache.spark</groupId>
+          <artifactId>spark-sql_2.13</artifactId>
+          <version>4.0.0</version>
+          <scope>provided</scope>
+        </dependency>
+      </dependencies>
+    </project>
+    ```
+    
+    Build and run:
+    
+    ```bash
+    # Package with Maven
+    mvn package
+    
+    # Run with spark-submit
+    ./bin/spark-submit \
+      --class "SimpleApp" \
+      --master "local[4]" \
+      target/simple-project-1.0.jar
+    ```
+  </Tab>
+</Tabs>
+
+## Run Example Programs
+
+Spark includes several example programs you can run immediately.
+
+### Python Examples
+
+```bash
+# Calculate Pi
+./bin/spark-submit examples/src/main/python/pi.py 10
+
+# Word count
+./bin/spark-submit examples/src/main/python/wordcount.py README.md
+```
+
+### Scala/Java Examples
+
+```bash
+# Calculate Pi
+./bin/run-example SparkPi 10
+
+# PageRank algorithm
+./bin/run-example SparkPageRank data/mllib/pagerank_data.txt 10
+```
+
+## Master URLs
+
+You can run Spark in different modes by setting the master URL:
+
+<Tabs>
+  <Tab title="Local Mode">
+    Run on your local machine:
+    
+    ```bash
+    # Single thread
+    --master "local"
+    
+    # Multiple threads (use all cores)
+    --master "local[*]"
+    
+    # Specific number of threads
+    --master "local[4]"
+    ```
+  </Tab>
+  
+  <Tab title="Cluster Mode">
+    Connect to a Spark cluster:
+    
+    ```bash
+    # Standalone cluster
+    --master "spark://host:7077"
+    
+    # YARN cluster
+    --master "yarn"
+    
+    # Kubernetes cluster
+    --master "k8s://https://cluster-url"
+    ```
+  </Tab>
+</Tabs>
+
+## Understanding Datasets and DataFrames
+
+<Note>
+Spark 2.0+ uses Datasets and DataFrames as the primary API. RDDs are still supported but Datasets offer better performance and optimization.
+</Note>
+
+Key concepts:
+
+- **Dataset**: Strongly-typed collection of objects (Scala/Java)
+- **DataFrame**: Dataset with named columns (like a database table)
+- **Transformations**: Operations that create new Datasets (lazy evaluation)
+- **Actions**: Operations that trigger computation and return results
+
+### Common Transformations
+
+```python
+# Transformations (lazy - don't execute immediately)
+filtered = df.filter(df.age > 21)
+selected = df.select("name", "age")
+grouped = df.groupBy("department").count()
+```
+
+### Common Actions
+
+```python
+# Actions (trigger computation)
+count = df.count()          # Count rows
+first = df.first()          # Get first row
+rows = df.collect()         # Get all rows
+df.show()                   # Display data
+```
+
+## Next Steps
+
+Congratulations on running your first Spark application!
+
+<CardGroup cols={2}>
+  <Card title="Programming Guides" icon="book" href="https://spark.apache.org/docs/latest/sql-programming-guide.html">
+    Deep dive into Spark SQL, DataFrames, and Datasets
+  </Card>
+  <Card title="Deploy to Cluster" icon="server" href="https://spark.apache.org/docs/latest/cluster-overview.html">
+    Learn how to run Spark on a cluster
+  </Card>
+  <Card title="MLlib Guide" icon="brain" href="https://spark.apache.org/docs/latest/ml-guide.html">
+    Build machine learning pipelines
+  </Card>
+  <Card title="Structured Streaming" icon="wave" href="https://spark.apache.org/docs/latest/streaming/index.html">
+    Process real-time data streams
+  </Card>
+</CardGroup>
+
+<Warning>
+When running on a cluster, don't call `collect()` on large datasets as it pulls all data to the driver. Use `take()` or write to distributed storage instead.
+</Warning>

@@ -1,0 +1,415 @@
+---
+title: Distributed SQL Engine
+description: Use Spark SQL as a distributed query engine via JDBC/ODBC or command-line interface
+---
+
+Spark SQL can act as a distributed query engine using its JDBC/ODBC or command-line interface. In this mode, end-users or applications can interact with Spark SQL directly to run SQL queries without writing any code.
+
+## Overview
+
+The distributed SQL engine allows you to:
+
+- Run SQL queries without writing Spark applications
+- Connect BI tools via JDBC/ODBC
+- Use interactive SQL CLI for data exploration
+- Leverage Spark's distributed computing for large-scale queries
+
+<Info>
+The Thrift JDBC/ODBC server corresponds to HiveServer2 in Hive, providing compatibility with existing Hive-based tools.
+</Info>
+
+## Running the Thrift JDBC/ODBC Server
+
+The Thrift JDBC/ODBC server allows remote clients to execute SQL queries on Spark and retrieve results:
+
+### Starting the Server
+
+```bash
+./sbin/start-thriftserver.sh
+```
+
+By default, the server listens on `localhost:10000`. You can override this using environment variables:
+
+```bash
+export HIVE_SERVER2_THRIFT_PORT=<listening-port>
+export HIVE_SERVER2_THRIFT_BIND_HOST=<listening-host>
+./sbin/start-thriftserver.sh \
+  --master <master-uri> \
+  --conf spark.executor.memory=4g
+```
+
+Or using system properties:
+
+```bash
+./sbin/start-thriftserver.sh \
+  --hiveconf hive.server2.thrift.port=<listening-port> \
+  --hiveconf hive.server2.thrift.bind.host=<listening-host> \
+  --master <master-uri> \
+  --conf spark.executor.memory=4g
+```
+
+<Tip>
+The script accepts all `bin/spark-submit` command line options. Use `./sbin/start-thriftserver.sh --help` for a complete list.
+</Tip>
+
+### Connecting with Beeline
+
+Test the JDBC/ODBC server using beeline:
+
+```bash
+# Start beeline
+./bin/beeline
+
+# Connect to the server
+beeline> !connect jdbc:hive2://localhost:10000
+```
+
+Beeline will ask for username and password:
+
+<Steps>
+  <Step title="Enter Username">
+    In non-secure mode, enter your machine username
+  </Step>
+  <Step title="Enter Password">
+    In non-secure mode, leave password blank
+  </Step>
+  <Step title="Run Queries">
+    Execute SQL queries normally
+  </Step>
+</Steps>
+
+```sql
+-- Create a table
+CREATE TABLE employees (id INT, name STRING, salary DOUBLE);
+
+-- Load data
+LOAD DATA LOCAL INPATH 'examples/employees.csv' INTO TABLE employees;
+
+-- Query the table
+SELECT name, salary FROM employees WHERE salary > 50000;
+```
+
+### HTTP Transport Mode
+
+The Thrift JDBC server supports HTTP transport for better firewall compatibility:
+
+<Steps>
+  <Step title="Configure HTTP Mode">
+    Set these properties in `hive-site.xml` in `conf/`:
+    
+    ```xml
+    <property>
+      <name>hive.server2.transport.mode</name>
+      <value>http</value>
+    </property>
+    <property>
+      <name>hive.server2.thrift.http.port</name>
+      <value>10001</value>
+    </property>
+    <property>
+      <name>hive.server2.http.endpoint</name>
+      <value>cliservice</value>
+    </property>
+    ```
+  </Step>
+  
+  <Step title="Connect via HTTP">
+    ```bash
+    beeline> !connect jdbc:hive2://<host>:<port>/<database>;transportMode=http;httpPath=<http_endpoint>
+    ```
+  </Step>
+</Steps>
+
+## Running the Spark SQL CLI
+
+The Spark SQL CLI provides an interactive command-line interface for executing SQL queries:
+
+### Starting the CLI
+
+```bash
+./bin/spark-sql
+```
+
+The CLI connects to a local Spark instance and provides an interactive SQL prompt.
+
+### Basic Usage
+
+```sql
+-- Show databases
+SHOW DATABASES;
+
+-- Use a database
+USE default;
+
+-- Show tables
+SHOW TABLES;
+
+-- Create table from Parquet file
+CREATE TABLE users
+USING parquet
+OPTIONS (path 'examples/users.parquet');
+
+-- Query the table
+SELECT * FROM users WHERE age > 21;
+
+-- Aggregate queries
+SELECT department, AVG(salary) as avg_salary
+FROM employees
+GROUP BY department
+ORDER BY avg_salary DESC;
+```
+
+### Configuration
+
+You can set Spark configurations when starting the CLI:
+
+```bash
+./bin/spark-sql \
+  --master local[4] \
+  --conf spark.sql.shuffle.partitions=200 \
+  --conf spark.executor.memory=4g
+```
+
+<Note>
+Place your `hive-site.xml`, `core-site.xml`, and `hdfs-site.xml` files in the `conf/` directory to configure Hive integration.
+</Note>
+
+## JDBC Connection from Applications
+
+Connect to the Spark SQL Thrift server from your application:
+
+<CodeGroup>
+```python Python
+import jaydebeapi
+
+# Connect to Spark SQL
+conn = jaydebeapi.connect(
+    "org.apache.hive.jdbc.HiveDriver",
+    "jdbc:hive2://localhost:10000/default",
+    ["username", ""],
+    "/path/to/hive-jdbc-standalone.jar"
+)
+
+# Execute query
+cursor = conn.cursor()
+cursor.execute("SELECT * FROM employees WHERE salary > 50000")
+results = cursor.fetchall()
+
+for row in results:
+    print(row)
+
+cursor.close()
+conn.close()
+```
+
+```java Java
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.ResultSet;
+import java.sql.Statement;
+
+public class SparkJDBCExample {
+  public static void main(String[] args) throws Exception {
+    // Load driver
+    Class.forName("org.apache.hive.jdbc.HiveDriver");
+    
+    // Connect to Spark SQL
+    Connection conn = DriverManager.getConnection(
+      "jdbc:hive2://localhost:10000/default",
+      "username",
+      ""
+    );
+    
+    // Execute query
+    Statement stmt = conn.createStatement();
+    ResultSet rs = stmt.executeQuery(
+      "SELECT * FROM employees WHERE salary > 50000"
+    );
+    
+    // Process results
+    while (rs.next()) {
+      System.out.println(rs.getString("name") + ": " + rs.getDouble("salary"));
+    }
+    
+    rs.close();
+    stmt.close();
+    conn.close();
+  }
+}
+```
+
+```scala Scala
+import java.sql.{Connection, DriverManager, ResultSet}
+
+object SparkJDBCExample {
+  def main(args: Array[String]): Unit = {
+    // Load driver
+    Class.forName("org.apache.hive.jdbc.HiveDriver")
+    
+    // Connect to Spark SQL
+    val conn = DriverManager.getConnection(
+      "jdbc:hive2://localhost:10000/default",
+      "username",
+      ""
+    )
+    
+    // Execute query
+    val stmt = conn.createStatement()
+    val rs = stmt.executeQuery(
+      "SELECT * FROM employees WHERE salary > 50000"
+    )
+    
+    // Process results
+    while (rs.next()) {
+      println(s"${rs.getString("name")}: ${rs.getDouble("salary")}")
+    }
+    
+    rs.close()
+    stmt.close()
+    conn.close()
+  }
+}
+```
+</CodeGroup>
+
+<Warning>
+Make sure to include the Hive JDBC driver in your application's classpath.
+</Warning>
+
+## Connecting BI Tools
+
+Many BI tools support JDBC connections and can connect to Spark SQL:
+
+### Tableau
+
+<Steps>
+  <Step title="Select Connector">
+    Choose "Spark SQL" or "Apache Hive" connector
+  </Step>
+  <Step title="Enter Connection Details">
+    - Server: `localhost`
+    - Port: `10000`
+    - Type: `SparkThriftServer`
+  </Step>
+  <Step title="Authenticate">
+    Enter username (password optional in non-secure mode)
+  </Step>
+  <Step title="Query Data">
+    Start building visualizations
+  </Step>
+</Steps>
+
+### Power BI
+
+<Steps>
+  <Step title="Get Data">
+    Select "Get Data" > "More" > "Spark"
+  </Step>
+  <Step title="Configure Connection">
+    Enter server URL and protocol (HTTP or Binary)
+  </Step>
+  <Step title="Load Tables">
+    Select tables and load data
+  </Step>
+</Steps>
+
+## Best Practices
+
+<AccordionGroup>
+  <Accordion title="Security">
+    For production deployments:
+    - Enable Kerberos authentication
+    - Use SSL/TLS for encrypted connections
+    - Implement proper access controls
+    - Follow the beeline documentation for secure mode setup
+  </Accordion>
+  
+  <Accordion title="Performance">
+    - Cache frequently accessed tables
+    - Use partitioned tables for large datasets
+    - Adjust `spark.sql.shuffle.partitions` based on workload
+    - Monitor queries using the Spark UI
+  </Accordion>
+  
+  <Accordion title="Resource Management">
+    - Set appropriate memory limits for executors
+    - Configure concurrent query limits
+    - Use dynamic allocation for varying workloads
+    - Monitor resource usage
+  </Accordion>
+  
+  <Accordion title="High Availability">
+    - Use ZooKeeper for automatic failover
+    - Deploy multiple Thrift servers behind a load balancer
+    - Configure session persistence
+  </Accordion>
+</AccordionGroup>
+
+## Troubleshooting
+
+<Accordion title="Connection Refused">
+  Check that:
+  - Thrift server is running: `jps | grep SparkSubmit`
+  - Correct host and port are specified
+  - Firewall allows connections on the port
+  - Network connectivity exists between client and server
+</Accordion>
+
+<Accordion title="Out of Memory Errors">
+  Increase executor memory:
+  ```bash
+  ./sbin/start-thriftserver.sh \
+    --conf spark.executor.memory=8g \
+    --conf spark.driver.memory=4g
+  ```
+</Accordion>
+
+<Accordion title="Slow Queries">
+  - Check query execution plan with `EXPLAIN`
+  - Collect table statistics with `ANALYZE TABLE`
+  - Enable adaptive query execution
+  - Review partition count and size
+</Accordion>
+
+<Accordion title="CTAS Issues After Session Close">
+  Set `fs.%s.impl.disable.cache` to true in `hive-site.xml`. See [SPARK-21067](https://issues.apache.org/jira/browse/SPARK-21067) for details.
+</Accordion>
+
+## Configuration Reference
+
+Key configuration properties for the distributed SQL engine:
+
+<ParamField path="hive.server2.thrift.port" type="int" default="10000">
+  Port number for the Thrift server to listen on
+</ParamField>
+
+<ParamField path="hive.server2.thrift.bind.host" type="string" default="localhost">
+  Host address for the Thrift server to bind to
+</ParamField>
+
+<ParamField path="hive.server2.transport.mode" type="string" default="binary">
+  Transport mode: `binary` or `http`
+</ParamField>
+
+<ParamField path="hive.server2.thrift.http.port" type="int" default="10001">
+  Port number for HTTP transport mode
+</ParamField>
+
+<ParamField path="hive.server2.thrift.min.worker.threads" type="int" default="5">
+  Minimum number of worker threads
+</ParamField>
+
+<ParamField path="hive.server2.thrift.max.worker.threads" type="int" default="500">
+  Maximum number of worker threads
+</ParamField>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Performance Tuning" icon="gauge" href="/sql/performance-tuning">
+    Optimize your distributed SQL queries
+  </Card>
+  <Card title="Data Sources" icon="database" href="/sql/data-sources">
+    Learn about supported data sources
+  </Card>
+</CardGroup>

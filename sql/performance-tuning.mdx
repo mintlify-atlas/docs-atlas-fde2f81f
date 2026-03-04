@@ -1,0 +1,366 @@
+---
+title: Performance Tuning
+description: Learn techniques for optimizing Spark SQL query performance including caching, partitioning, and adaptive query execution
+---
+
+Spark offers many techniques for tuning the performance of DataFrame and SQL workloads. These techniques include caching data, altering dataset partitioning, selecting optimal join strategies, and providing the optimizer with additional information.
+
+## Caching Data
+
+Spark SQL can cache tables using an in-memory columnar format, automatically tuning compression to minimize memory usage and GC pressure:
+
+<CodeGroup>
+```python Python
+# Cache a DataFrame
+df.cache()
+
+# Or use the catalog
+spark.catalog.cacheTable("tableName")
+
+# Uncache when done
+df.unpersist()
+spark.catalog.uncacheTable("tableName")
+```
+
+```scala Scala
+// Cache a DataFrame
+df.cache()
+
+// Or use the catalog
+spark.catalog.cacheTable("tableName")
+
+// Uncache when done
+df.unpersist()
+spark.catalog.uncacheTable("tableName")
+```
+
+```sql SQL
+CACHE TABLE tableName;
+
+UNCACHE TABLE tableName;
+```
+</CodeGroup>
+
+### Caching Configuration
+
+<ParamField path="spark.sql.inMemoryColumnarStorage.compressed" type="boolean" default="true">
+  When true, Spark SQL automatically selects a compression codec for each column based on statistics of the data.
+</ParamField>
+
+<ParamField path="spark.sql.inMemoryColumnarStorage.batchSize" type="int" default="10000">
+  Controls the size of batches for columnar caching. Larger batch sizes can improve memory utilization and compression, but risk OOMs when caching data.
+</ParamField>
+
+<Tip>
+Caching is most effective when you'll access the same data multiple times. Use it for iterative algorithms or interactive queries.
+</Tip>
+
+## Tuning Partitions
+
+Proper partitioning is crucial for performance. Configure partition settings based on your data size and cluster resources.
+
+### File Partition Settings
+
+<ParamField path="spark.sql.files.maxPartitionBytes" type="bytes" default="134217728 (128 MB)">
+  The maximum number of bytes to pack into a single partition when reading files. Effective for Parquet, JSON, and ORC.
+</ParamField>
+
+<ParamField path="spark.sql.files.openCostInBytes" type="bytes" default="4194304 (4 MB)">
+  The estimated cost to open a file, used when putting multiple files into a partition. Better to over-estimate.
+</ParamField>
+
+<ParamField path="spark.sql.shuffle.partitions" type="int" default="200">
+  Configures the number of partitions to use when shuffling data for joins or aggregations.
+</ParamField>
+
+### Partition Hints
+
+You can control partitioning using SQL hints:
+
+```sql
+-- Reduce to 3 partitions
+SELECT /*+ COALESCE(3) */ * FROM large_table;
+
+-- Repartition by column
+SELECT /*+ REPARTITION(dept_id) */ * FROM employees;
+
+-- Repartition with specific count
+SELECT /*+ REPARTITION(10, dept_id) */ * FROM employees;
+
+-- Repartition by range
+SELECT /*+ REPARTITION_BY_RANGE(salary) */ * FROM employees;
+
+-- Rebalance partitions
+SELECT /*+ REBALANCE(dept_id) */ * FROM employees;
+```
+
+<CodeGroup>
+```python Python
+# Using DataFrame API
+df.coalesce(3)  # Reduce partitions
+df.repartition(10, "dept_id")  # Increase partitions
+df.repartitionByRange("salary")  # Range partitioning
+```
+
+```scala Scala
+// Using DataFrame API
+df.coalesce(3)  // Reduce partitions
+df.repartition(10, $"dept_id")  // Increase partitions
+df.repartitionByRange($"salary")  // Range partitioning
+```
+</CodeGroup>
+
+## Leveraging Statistics
+
+Spark's ability to choose optimal execution plans depends on statistics:
+
+### Types of Statistics
+
+<AccordionGroup>
+  <Accordion title="Data Source Statistics">
+    Statistics read directly from data sources (e.g., counts and min/max values in Parquet metadata). Maintained by the underlying data source.
+  </Accordion>
+  
+  <Accordion title="Catalog Statistics">
+    Statistics read from the catalog (e.g., Hive Metastore). Collected or updated when you run `ANALYZE TABLE`.
+  </Accordion>
+  
+  <Accordion title="Runtime Statistics">
+    Statistics computed by Spark during query execution as part of adaptive query execution.
+  </Accordion>
+</AccordionGroup>
+
+### Collecting Statistics
+
+```sql
+-- Collect table statistics
+ANALYZE TABLE table_name COMPUTE STATISTICS;
+
+-- Collect column statistics
+ANALYZE TABLE table_name COMPUTE STATISTICS FOR COLUMNS col1, col2;
+
+-- View statistics
+DESCRIBE EXTENDED table_name;
+```
+
+### Inspecting Statistics
+
+```sql
+-- View query plan with cost estimates
+EXPLAIN COST SELECT * FROM table_name WHERE col1 > 100;
+```
+
+<CodeGroup>
+```python Python
+# View query plan with cost estimates
+df.explain(mode="cost")
+```
+
+```scala Scala
+df.explain(mode="cost")
+```
+</CodeGroup>
+
+<Warning>
+Missing or inaccurate statistics hinder Spark's ability to select optimal plans and may lead to poor query performance.
+</Warning>
+
+## Optimizing Join Strategy
+
+### Broadcast Joins
+
+For small tables, broadcast joins are highly efficient:
+
+<ParamField path="spark.sql.autoBroadcastJoinThreshold" type="bytes" default="10485760 (10 MB)">
+  Maximum size in bytes for a table that will be broadcast to all worker nodes when performing a join. Set to -1 to disable.
+</ParamField>
+
+<ParamField path="spark.sql.broadcastTimeout" type="seconds" default="300">
+  Timeout for the broadcast wait time in broadcast joins.
+</ParamField>
+
+### Join Hints
+
+You can guide Spark's join strategy selection:
+
+```sql
+-- Broadcast join hint
+SELECT /*+ BROADCAST(small_table) */ *
+FROM large_table
+JOIN small_table ON large_table.id = small_table.id;
+
+-- Merge join hint
+SELECT /*+ MERGE(table1) */ *
+FROM table1 JOIN table2 ON table1.id = table2.id;
+
+-- Shuffle hash join hint
+SELECT /*+ SHUFFLE_HASH(table1) */ *
+FROM table1 JOIN table2 ON table1.id = table2.id;
+```
+
+<CodeGroup>
+```python Python
+# Broadcast join using hint
+from pyspark.sql.functions import broadcast
+
+df1.join(broadcast(df2), "key").show()
+```
+
+```scala Scala
+import org.apache.spark.sql.functions.broadcast
+
+df1.join(broadcast(df2), "key").show()
+```
+
+```java Java
+import static org.apache.spark.sql.functions.broadcast;
+
+df1.join(broadcast(df2), "key").show();
+```
+</CodeGroup>
+
+<Info>
+Join strategy hints are prioritized as: BROADCAST > MERGE > SHUFFLE_HASH > SHUFFLE_REPLICATE_NL
+</Info>
+
+## Adaptive Query Execution
+
+Adaptive Query Execution (AQE) optimizes query plans based on runtime statistics. It's enabled by default since Spark 3.2.0.
+
+<ParamField path="spark.sql.adaptive.enabled" type="boolean" default="true">
+  Enable adaptive query execution, which re-optimizes the query plan based on runtime statistics.
+</ParamField>
+
+### Coalescing Post-Shuffle Partitions
+
+AQE automatically coalesces shuffle partitions based on runtime statistics:
+
+<ParamField path="spark.sql.adaptive.coalescePartitions.enabled" type="boolean" default="true">
+  When true, Spark coalesces shuffle partitions according to the target size to avoid too many small tasks.
+</ParamField>
+
+<ParamField path="spark.sql.adaptive.advisoryPartitionSizeInBytes" type="bytes" default="64 MB">
+  The advisory size of shuffle partitions during adaptive optimization.
+</ParamField>
+
+<ParamField path="spark.sql.adaptive.coalescePartitions.minPartitionSize" type="bytes" default="1 MB">
+  The minimum size of shuffle partitions after coalescing.
+</ParamField>
+
+```python
+# Set advisory partition size
+spark.conf.set("spark.sql.adaptive.advisoryPartitionSizeInBytes", "128MB")
+```
+
+### Converting Sort-Merge Join to Broadcast Join
+
+AQE can convert sort-merge joins to broadcast joins at runtime:
+
+<ParamField path="spark.sql.adaptive.autoBroadcastJoinThreshold" type="bytes" default="same as spark.sql.autoBroadcastJoinThreshold">
+  Maximum size for a table to be broadcast in adaptive execution. Set to -1 to disable.
+</ParamField>
+
+<ParamField path="spark.sql.adaptive.localShuffleReader.enabled" type="boolean" default="true">
+  When true, Spark uses local shuffle reader to read shuffle data when partitioning is not needed.
+</ParamField>
+
+### Optimizing Skewed Joins
+
+AQE dynamically handles data skew in sort-merge joins:
+
+<ParamField path="spark.sql.adaptive.skewJoin.enabled" type="boolean" default="true">
+  When true, Spark dynamically handles skew in sort-merge join by splitting skewed partitions.
+</ParamField>
+
+<ParamField path="spark.sql.adaptive.skewJoin.skewedPartitionFactor" type="double" default="5.0">
+  A partition is skewed if its size is larger than this factor multiplying the median partition size.
+</ParamField>
+
+<ParamField path="spark.sql.adaptive.skewJoin.skewedPartitionThresholdInBytes" type="bytes" default="256 MB">
+  A partition is skewed if its size exceeds this threshold and the factor threshold.
+</ParamField>
+
+<Tip>
+AQE is particularly effective for:
+- Queries with multiple stages
+- Queries with joins on skewed data
+- Queries where optimal partition count isn't known upfront
+</Tip>
+
+## Storage Partition Join
+
+Storage Partition Join (SPJ) avoids shuffle by using existing storage layout:
+
+<ParamField path="spark.sql.sources.v2.bucketing.enabled" type="boolean" default="true">
+  When true, try to eliminate shuffle by using the partitioning reported by a V2 data source.
+</ParamField>
+
+<ParamField path="spark.sql.sources.v2.bucketing.pushPartValues.enabled" type="boolean" default="true">
+  When true, try to eliminate shuffle if one side of the join has missing partition values.
+</ParamField>
+
+### Example with Iceberg
+
+```sql
+-- Create partitioned tables
+CREATE TABLE prod.db.target (id INT, salary INT, dep STRING)
+USING iceberg
+PARTITIONED BY (dep, bucket(8, id));
+
+CREATE TABLE prod.db.source (id INT, salary INT, dep STRING)
+USING iceberg
+PARTITIONED BY (dep, bucket(8, id));
+
+-- Enable Storage Partition Join
+SET spark.sql.sources.v2.bucketing.enabled=true;
+SET spark.sql.iceberg.planning.preserve-data-grouping=true;
+SET spark.sql.sources.v2.bucketing.pushPartValues.enabled=true;
+SET spark.sql.requireAllClusterKeysForCoPartition=false;
+
+-- This join will not have Exchange nodes (no shuffle)
+SELECT * FROM target t 
+INNER JOIN source s ON t.dep = s.dep AND t.id = s.id;
+```
+
+<Note>
+Storage Partition Join requires V2 data sources that support partitioning, such as Iceberg or Delta Lake.
+</Note>
+
+## Best Practices
+
+<CardGroup cols={2}>
+  <Card title="Cache Frequently Accessed Data" icon="memory">
+    Use caching for data that's accessed multiple times in iterative algorithms or interactive queries.
+  </Card>
+  
+  <Card title="Collect Statistics" icon="chart-column">
+    Run ANALYZE TABLE regularly to help Spark make informed optimization decisions.
+  </Card>
+  
+  <Card title="Tune Shuffle Partitions" icon="shuffle">
+    Adjust `spark.sql.shuffle.partitions` based on your data size. Use AQE to avoid manual tuning.
+  </Card>
+  
+  <Card title="Use Broadcast Joins" icon="tower-broadcast">
+    For small tables, broadcast joins eliminate shuffle and significantly improve performance.
+  </Card>
+  
+  <Card title="Enable AQE" icon="bolt">
+    Adaptive Query Execution provides automatic optimizations for most workloads.
+  </Card>
+  
+  <Card title="Optimize File Format" icon="file">
+    Use columnar formats like Parquet or ORC for analytical workloads.
+  </Card>
+</CardGroup>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Distributed SQL Engine" icon="server" href="/sql/distributed-sql-engine">
+    Learn to use Spark as a distributed query engine
+  </Card>
+  <Card title="Data Sources" icon="database" href="/sql/data-sources">
+    Optimize data source operations
+  </Card>
+</CardGroup>

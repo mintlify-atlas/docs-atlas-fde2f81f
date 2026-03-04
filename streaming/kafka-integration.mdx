@@ -1,0 +1,509 @@
+---
+title: Kafka Integration Guide
+description: Integrate Apache Spark with Apache Kafka for real-time stream processing
+---
+
+## Overview
+
+Apache Spark provides two approaches for integrating with Apache Kafka:
+
+1. **Structured Streaming + Kafka** (Recommended): Modern, DataFrame-based API for Kafka integration
+2. **Spark Streaming + Kafka** (Legacy): DStreams-based API for Kafka integration
+
+This guide covers both approaches, with emphasis on the recommended Structured Streaming approach.
+
+<Note>
+  Structured Streaming is compatible with Kafka broker versions 0.10.0 or higher. For the Kafka headers functionality, your Kafka client version should be 0.11.0.0 or higher.
+</Note>
+
+## Structured Streaming + Kafka
+
+### Linking
+
+For Scala/Java applications using SBT/Maven project definitions, link your application with the following artifact:
+
+<CodeGroup>
+  ```xml Maven
+  <dependency>
+      <groupId>org.apache.spark</groupId>
+      <artifactId>spark-sql-kafka-0-10_2.12</artifactId>
+      <version>3.5.0</version>
+  </dependency>
+  ```
+
+  ```scala SBT
+  libraryDependencies += "org.apache.spark" % "spark-sql-kafka-0-10_2.12" % "3.5.0"
+  ```
+
+  ```bash Python
+  ./bin/spark-submit --packages org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.0 ...
+  ```
+</CodeGroup>
+
+### Reading from Kafka
+
+You can create a streaming DataFrame that reads from one or more Kafka topics:
+
+<Tabs>
+  <Tab title="Python">
+    ```python
+    # Subscribe to 1 topic
+    df = spark \
+      .readStream \
+      .format("kafka") \
+      .option("kafka.bootstrap.servers", "host1:port1,host2:port2") \
+      .option("subscribe", "topic1") \
+      .load()
+    df.selectExpr("CAST(key AS STRING)", "CAST(value AS STRING)")
+
+    # Subscribe to multiple topics
+    df = spark \
+      .readStream \
+      .format("kafka") \
+      .option("kafka.bootstrap.servers", "host1:port1,host2:port2") \
+      .option("subscribe", "topic1,topic2") \
+      .load()
+
+    # Subscribe to a pattern
+    df = spark \
+      .readStream \
+      .format("kafka") \
+      .option("kafka.bootstrap.servers", "host1:port1,host2:port2") \
+      .option("subscribePattern", "topic.*") \
+      .load()
+
+    # Subscribe with headers
+    df = spark \
+      .readStream \
+      .format("kafka") \
+      .option("kafka.bootstrap.servers", "host1:port1,host2:port2") \
+      .option("subscribe", "topic1") \
+      .option("includeHeaders", "true") \
+      .load()
+    df.selectExpr("CAST(key AS STRING)", "CAST(value AS STRING)", "headers")
+    ```
+  </Tab>
+  <Tab title="Scala">
+    ```scala
+    // Subscribe to 1 topic
+    val df = spark
+      .readStream
+      .format("kafka")
+      .option("kafka.bootstrap.servers", "host1:port1,host2:port2")
+      .option("subscribe", "topic1")
+      .load()
+    df.selectExpr("CAST(key AS STRING)", "CAST(value AS STRING)")
+      .as[(String, String)]
+
+    // Subscribe to multiple topics
+    val df = spark
+      .readStream
+      .format("kafka")
+      .option("kafka.bootstrap.servers", "host1:port1,host2:port2")
+      .option("subscribe", "topic1,topic2")
+      .load()
+
+    // Subscribe to a pattern
+    val df = spark
+      .readStream
+      .format("kafka")
+      .option("kafka.bootstrap.servers", "host1:port1,host2:port2")
+      .option("subscribePattern", "topic.*")
+      .load()
+
+    // Subscribe with headers
+    val df = spark
+      .readStream
+      .format("kafka")
+      .option("kafka.bootstrap.servers", "host1:port1,host2:port2")
+      .option("subscribe", "topic1")
+      .option("includeHeaders", "true")
+      .load()
+    df.selectExpr("CAST(key AS STRING)", "CAST(value AS STRING)", "headers")
+      .as[(String, String, Array[(String, Array[Byte])])]
+    ```
+  </Tab>
+  <Tab title="Java">
+    ```java
+    // Subscribe to 1 topic
+    Dataset<Row> df = spark
+      .readStream()
+      .format("kafka")
+      .option("kafka.bootstrap.servers", "host1:port1,host2:port2")
+      .option("subscribe", "topic1")
+      .load();
+    df.selectExpr("CAST(key AS STRING)", "CAST(value AS STRING)");
+
+    // Subscribe to multiple topics
+    Dataset<Row> df = spark
+      .readStream()
+      .format("kafka")
+      .option("kafka.bootstrap.servers", "host1:port1,host2:port2")
+      .option("subscribe", "topic1,topic2")
+      .load();
+
+    // Subscribe to a pattern
+    Dataset<Row> df = spark
+      .readStream()
+      .format("kafka")
+      .option("kafka.bootstrap.servers", "host1:port1,host2:port2")
+      .option("subscribePattern", "topic.*")
+      .load();
+    ```
+  </Tab>
+</Tabs>
+
+### Kafka Source Schema
+
+Each row in the Kafka source has the following schema:
+
+| Column | Type | Description |
+|--------|------|-------------|
+| key | binary | Message key |
+| value | binary | Message value |
+| topic | string | Topic name |
+| partition | int | Partition number |
+| offset | long | Offset in partition |
+| timestamp | timestamp | Message timestamp |
+| timestampType | int | Timestamp type |
+| headers | array | Message headers (optional) |
+
+### Required Options
+
+<ParamField path="kafka.bootstrap.servers" type="string" required>
+  A comma-separated list of host:port. The Kafka bootstrap servers configuration.
+</ParamField>
+
+<ParamField path="subscribe" type="string">
+  A comma-separated list of topics to subscribe to. Only one of "assign", "subscribe", or "subscribePattern" can be specified.
+</ParamField>
+
+<ParamField path="subscribePattern" type="string">
+  Java regex string pattern to subscribe to topics. Only one of "assign", "subscribe", or "subscribePattern" can be specified.
+</ParamField>
+
+<ParamField path="assign" type="json">
+  Specific TopicPartitions to consume. Format: `{"topicA":[0,1],"topicB":[2,4]}`. Only one of "assign", "subscribe", or "subscribePattern" can be specified.
+</ParamField>
+
+### Optional Configuration
+
+<AccordionGroup>
+  <Accordion title="Offset Configuration">
+    <ParamField path="startingOffsets" type="string" default="latest for streaming, earliest for batch">
+      The start point when a query is started, either "earliest", "latest", or a JSON string specifying a starting offset for each TopicPartition.
+      
+      Example: `{"topicA":{"0":23,"1":-1},"topicB":{"0":-2}}`
+    </ParamField>
+
+    <ParamField path="endingOffsets" type="string" default="latest">
+      The end point when a batch query is ended. Either "latest" or a JSON string specifying an ending offset for each TopicPartition.
+    </ParamField>
+
+    <ParamField path="startingTimestamp" type="string">
+      The start point of timestamp when a query is started. A string specifying a starting timestamp for all partitions in topics being subscribed.
+    </ParamField>
+  </Accordion>
+
+  <Accordion title="Rate Limiting">
+    <ParamField path="maxOffsetsPerTrigger" type="long">
+      Rate limit on maximum number of offsets processed per trigger interval. The specified total number of offsets will be proportionally split across topicPartitions of different volume.
+    </ParamField>
+
+    <ParamField path="minOffsetsPerTrigger" type="long">
+      Minimum number of offsets to be processed per trigger interval. The specified total number of offsets will be proportionally split across topicPartitions of different volume.
+    </ParamField>
+  </Accordion>
+
+  <Accordion title="Fault Tolerance">
+    <ParamField path="failOnDataLoss" type="boolean" default="true">
+      Whether to fail the query when it's possible that data is lost (e.g., topics are deleted, or offsets are out of range). This may be a false alarm. You can disable it when it doesn't work as expected.
+    </ParamField>
+  </Accordion>
+
+  <Accordion title="Kafka Consumer Settings">
+    <ParamField path="kafkaConsumer.pollTimeoutMs" type="long" default="120000">
+      The timeout in milliseconds to poll data from Kafka in executors.
+    </ParamField>
+
+    <ParamField path="fetchOffset.numRetries" type="int" default="3">
+      Number of times to retry before giving up fetching Kafka offsets.
+    </ParamField>
+
+    <ParamField path="fetchOffset.retryIntervalMs" type="long" default="10">
+      Milliseconds to wait before retrying to fetch Kafka offsets.
+    </ParamField>
+  </Accordion>
+</AccordionGroup>
+
+### Writing to Kafka
+
+You can write the output of a streaming query to Kafka:
+
+<Tabs>
+  <Tab title="Python">
+    ```python
+    # Write key-value to Kafka
+    df.selectExpr("CAST(key AS STRING)", "CAST(value AS STRING)") \
+      .writeStream \
+      .format("kafka") \
+      .option("kafka.bootstrap.servers", "host1:port1,host2:port2") \
+      .option("topic", "output-topic") \
+      .option("checkpointLocation", "/path/to/checkpoint") \
+      .start()
+
+    # Write to multiple topics dynamically
+    df.selectExpr("topic", "CAST(key AS STRING)", "CAST(value AS STRING)") \
+      .writeStream \
+      .format("kafka") \
+      .option("kafka.bootstrap.servers", "host1:port1,host2:port2") \
+      .option("checkpointLocation", "/path/to/checkpoint") \
+      .start()
+    ```
+  </Tab>
+  <Tab title="Scala">
+    ```scala
+    // Write key-value to Kafka
+    df.selectExpr("CAST(key AS STRING)", "CAST(value AS STRING)")
+      .writeStream
+      .format("kafka")
+      .option("kafka.bootstrap.servers", "host1:port1,host2:port2")
+      .option("topic", "output-topic")
+      .option("checkpointLocation", "/path/to/checkpoint")
+      .start()
+
+    // Write to multiple topics dynamically
+    df.selectExpr("topic", "CAST(key AS STRING)", "CAST(value AS STRING)")
+      .writeStream
+      .format("kafka")
+      .option("kafka.bootstrap.servers", "host1:port1,host2:port2")
+      .option("checkpointLocation", "/path/to/checkpoint")
+      .start()
+    ```
+  </Tab>
+</Tabs>
+
+<Info>
+  When writing to Kafka, the DataFrame should have the following columns:
+  - `key` (optional): binary or string
+  - `value` (required): binary or string  
+  - `topic` (optional for single topic, required for multiple topics): string
+</Info>
+
+### Batch Queries with Kafka
+
+You can also use Kafka as a source for batch queries:
+
+<Tabs>
+  <Tab title="Python">
+    ```python
+    # Subscribe to 1 topic defaults to the earliest and latest offsets
+    df = spark \
+      .read \
+      .format("kafka") \
+      .option("kafka.bootstrap.servers", "host1:port1,host2:port2") \
+      .option("subscribe", "topic1") \
+      .load()
+    df.selectExpr("CAST(key AS STRING)", "CAST(value AS STRING)")
+
+    # Subscribe to multiple topics, specifying explicit Kafka offsets
+    df = spark \
+      .read \
+      .format("kafka") \
+      .option("kafka.bootstrap.servers", "host1:port1,host2:port2") \
+      .option("subscribe", "topic1,topic2") \
+      .option("startingOffsets", """{{"topic1":{{"0":23,"1":-2}},"topic2":{{"0":-2}}}}""") \
+      .option("endingOffsets", """{{"topic1":{{"0":50,"1":-1}},"topic2":{{"0":-1}}}}""") \
+      .load()
+    ```
+  </Tab>
+  <Tab title="Scala">
+    ```scala
+    // Subscribe to 1 topic defaults to the earliest and latest offsets
+    val df = spark
+      .read
+      .format("kafka")
+      .option("kafka.bootstrap.servers", "host1:port1,host2:port2")
+      .option("subscribe", "topic1")
+      .load()
+    df.selectExpr("CAST(key AS STRING)", "CAST(value AS STRING)")
+      .as[(String, String)]
+
+    // Subscribe to multiple topics, specifying explicit Kafka offsets
+    val df = spark
+      .read
+      .format("kafka")
+      .option("kafka.bootstrap.servers", "host1:port1,host2:port2")
+      .option("subscribe", "topic1,topic2")
+      .option("startingOffsets", """{{"topic1":{{"0":23,"1":-2}},"topic2":{{"0":-2}}}}""")
+      .option("endingOffsets", """{{"topic1":{{"0":50,"1":-1}},"topic2":{{"0":-1}}}}""")
+      .load()
+    ```
+  </Tab>
+</Tabs>
+
+## Spark Streaming + Kafka (Legacy)
+
+<Warning>
+  The DStreams-based Kafka integration is legacy code. For new applications, use the Structured Streaming + Kafka approach described above.
+</Warning>
+
+### Linking (DStreams)
+
+For the DStreams-based Kafka integration:
+
+```xml
+<dependency>
+    <groupId>org.apache.spark</groupId>
+    <artifactId>spark-streaming-kafka-0-10_2.12</artifactId>
+    <version>3.5.0</version>
+</dependency>
+```
+
+<Note>
+  Do not manually add dependencies on `org.apache.kafka` artifacts. The `spark-streaming-kafka-0-10` artifact has the appropriate transitive dependencies already.
+</Note>
+
+### Creating a Direct Stream
+
+<Tabs>
+  <Tab title="Scala">
+    ```scala
+    import org.apache.kafka.clients.consumer.ConsumerRecord
+    import org.apache.kafka.common.serialization.StringDeserializer
+    import org.apache.spark.streaming.kafka010._
+    import org.apache.spark.streaming.kafka010.LocationStrategies.PreferConsistent
+    import org.apache.spark.streaming.kafka010.ConsumerStrategies.Subscribe
+
+    val kafkaParams = Map[String, Object](
+      "bootstrap.servers" -> "localhost:9092,anotherhost:9092",
+      "key.deserializer" -> classOf[StringDeserializer],
+      "value.deserializer" -> classOf[StringDeserializer],
+      "group.id" -> "use_a_separate_group_id_for_each_stream",
+      "auto.offset.reset" -> "latest",
+      "enable.auto.commit" -> (false: java.lang.Boolean)
+    )
+
+    val topics = Array("topicA", "topicB")
+    val stream = KafkaUtils.createDirectStream[String, String](
+      streamingContext,
+      PreferConsistent,
+      Subscribe[String, String](topics, kafkaParams)
+    )
+
+    stream.map(record => (record.key, record.value))
+    ```
+  </Tab>
+  <Tab title="Java">
+    ```java
+    import java.util.*;
+    import org.apache.spark.streaming.kafka010.*;
+    import org.apache.kafka.clients.consumer.ConsumerRecord;
+    import org.apache.kafka.common.serialization.StringDeserializer;
+
+    Map<String, Object> kafkaParams = new HashMap<>();
+    kafkaParams.put("bootstrap.servers", "localhost:9092,anotherhost:9092");
+    kafkaParams.put("key.deserializer", StringDeserializer.class);
+    kafkaParams.put("value.deserializer", StringDeserializer.class);
+    kafkaParams.put("group.id", "use_a_separate_group_id_for_each_stream");
+    kafkaParams.put("auto.offset.reset", "latest");
+    kafkaParams.put("enable.auto.commit", false);
+
+    Collection<String> topics = Arrays.asList("topicA", "topicB");
+
+    JavaInputDStream<ConsumerRecord<String, String>> stream =
+      KafkaUtils.createDirectStream(
+        streamingContext,
+        LocationStrategies.PreferConsistent(),
+        ConsumerStrategies.<String, String>Subscribe(topics, kafkaParams)
+      );
+
+    stream.mapToPair(record -> new Tuple2<>(record.key(), record.value()));
+    ```
+  </Tab>
+</Tabs>
+
+### Location Strategies
+
+The new Kafka consumer API pre-fetches messages into buffers. Therefore it's important for performance to keep cached consumers on executors:
+
+- **PreferConsistent**: Distributes partitions evenly across available executors (most common)
+- **PreferBrokers**: Prefer to schedule partitions on the Kafka leader for that partition (use when executors are on same hosts as Kafka brokers)
+- **PreferFixed**: Allows you to specify an explicit mapping of partitions to hosts
+
+### Obtaining Offsets
+
+<Tabs>
+  <Tab title="Scala">
+    ```scala
+    stream.foreachRDD { rdd =>
+      val offsetRanges = rdd.asInstanceOf[HasOffsetRanges].offsetRanges
+      rdd.foreachPartition { iter =>
+        val o: OffsetRange = offsetRanges(TaskContext.get.partitionId)
+        println(s"${o.topic} ${o.partition} ${o.fromOffset} ${o.untilOffset}")
+      }
+    }
+    ```
+  </Tab>
+  <Tab title="Java">
+    ```java
+    stream.foreachRDD(rdd -> {
+      OffsetRange[] offsetRanges = ((HasOffsetRanges) rdd.rdd()).offsetRanges();
+      rdd.foreachPartition(consumerRecords -> {
+        OffsetRange o = offsetRanges[TaskContext.get().partitionId()];
+        System.out.println(
+          o.topic() + " " + o.partition() + " " + o.fromOffset() + " " + o.untilOffset());
+      });
+    });
+    ```
+  </Tab>
+</Tabs>
+
+<Warning>
+  The typecast to `HasOffsetRanges` will only succeed if it is done in the first method called on the result of `createDirectStream`. The one-to-one mapping between RDD partition and Kafka partition does not remain after any methods that shuffle or repartition.
+</Warning>
+
+## Deploying
+
+As with any Spark applications, use `spark-submit` to launch your application:
+
+<CodeGroup>
+  ```bash Structured Streaming
+  ./bin/spark-submit --packages org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.0 ...
+  ```
+
+  ```bash Spark Streaming (DStreams)
+  ./bin/spark-submit --packages org.apache.spark:spark-streaming-kafka-0-10_2.12:3.5.0 ...
+  ```
+</CodeGroup>
+
+## Best Practices
+
+<AccordionGroup>
+  <Accordion title="Use Structured Streaming for New Applications">
+    For new applications, always use the Structured Streaming + Kafka integration. It provides better performance, easier API, and more features.
+  </Accordion>
+
+  <Accordion title="Configure Batch Size Appropriately">
+    If your Spark batch duration is larger than the default Kafka heartbeat session timeout (30 seconds), increase `heartbeat.interval.ms` and `session.timeout.ms` appropriately. For batches larger than 5 minutes, you'll need to change `group.max.session.timeout.ms` on the broker.
+  </Accordion>
+
+  <Accordion title="Enable Checkpointing">
+    Always enable checkpointing for production applications to ensure fault tolerance and exactly-once semantics.
+  </Accordion>
+
+  <Accordion title="Monitor Offset Lag">
+    Monitor your consumer lag to ensure your Spark application is keeping up with the incoming Kafka data.
+  </Accordion>
+</AccordionGroup>
+
+## Related Resources
+
+<CardGroup cols={2}>
+  <Card title="Structured Streaming Guide" icon="book" href="/streaming/structured-streaming-guide">
+    Learn more about Structured Streaming
+  </Card>
+  <Card title="Kinesis Integration" icon="aws" href="/streaming/kinesis-integration">
+    Integrate with Amazon Kinesis
+  </Card>
+</CardGroup>

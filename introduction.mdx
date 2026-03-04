@@ -1,0 +1,205 @@
+---
+title: "Introduction to Apache Spark"
+description: "Learn what Apache Spark is, its key features, and how it powers large-scale data processing across industries."
+---
+
+## What is Apache Spark?
+
+Apache Spark is a unified analytics engine for large-scale data processing. It provides high-level APIs in Scala, Java, Python, and R, along with an optimized engine that supports general computation graphs for data analysis.
+
+Spark processes data faster than traditional systems by keeping data in memory between operations, making it ideal for iterative algorithms and interactive data analysis.
+
+## Key Features
+
+### Unified Analytics Engine
+
+Spark provides a comprehensive suite of tools for different data processing needs:
+
+- **Spark SQL**: Process structured data with SQL queries and DataFrames
+- **pandas API on Spark**: Run pandas workloads at scale
+- **MLlib**: Build machine learning pipelines and models
+- **GraphX**: Analyze graph-structured data
+- **Structured Streaming**: Process data streams in real-time
+
+### Multiple Language Support
+
+You can write Spark applications in your preferred language:
+
+<CodeGroup>
+```python Python
+from pyspark.sql import SparkSession
+
+spark = SparkSession.builder.appName("MyApp").getOrCreate()
+df = spark.read.json("data.json")
+df.show()
+```
+
+```scala Scala
+import org.apache.spark.sql.SparkSession
+
+val spark = SparkSession.builder()
+  .appName("MyApp")
+  .getOrCreate()
+val df = spark.read.json("data.json")
+df.show()
+```
+
+```java Java
+import org.apache.spark.sql.SparkSession;
+import org.apache.spark.sql.Dataset;
+
+SparkSession spark = SparkSession.builder()
+  .appName("MyApp")
+  .getOrCreate();
+Dataset<Row> df = spark.read().json("data.json");
+df.show();
+```
+</CodeGroup>
+
+### In-Memory Computing
+
+Spark's ability to cache datasets in memory makes it exceptionally fast for:
+
+- Iterative machine learning algorithms
+- Interactive data exploration
+- Real-time stream processing
+- Repeated queries on hot datasets
+
+<Note>
+Spark can process data 100x faster than MapReduce for certain workloads by keeping data in memory between operations.
+</Note>
+
+### Flexible Deployment
+
+Run Spark anywhere:
+
+- **Local mode**: Run on a single machine for development and testing
+- **Standalone cluster**: Deploy your own Spark cluster
+- **Hadoop YARN**: Integrate with existing Hadoop infrastructure
+- **Kubernetes**: Deploy on modern container orchestration platforms
+- **Cloud platforms**: Run on AWS, Azure, GCP, and other cloud providers
+
+## Common Use Cases
+
+### Data Processing and ETL
+
+Transform and clean large datasets efficiently:
+
+```python
+# Read data from multiple sources
+raw_data = spark.read.csv("s3://bucket/data/*.csv", header=True)
+
+# Transform and clean
+cleaned = raw_data.filter(raw_data.value.isNotNull()) \
+                  .withColumn("processed_date", current_date())
+
+# Write to data warehouse
+cleaned.write.parquet("s3://bucket/processed/")
+```
+
+### Machine Learning at Scale
+
+Build and train models on massive datasets:
+
+```python
+from pyspark.ml.classification import LogisticRegression
+from pyspark.ml.feature import VectorAssembler
+
+# Prepare features
+assembler = VectorAssembler(inputCols=["feature1", "feature2"], outputCol="features")
+training_data = assembler.transform(df)
+
+# Train model
+lr = LogisticRegression(maxIter=10)
+model = lr.fit(training_data)
+```
+
+### Real-Time Analytics
+
+Process streaming data with the same APIs:
+
+```python
+# Read from Kafka stream
+stream = spark.readStream \
+  .format("kafka") \
+  .option("kafka.bootstrap.servers", "localhost:9092") \
+  .option("subscribe", "events") \
+  .load()
+
+# Process and aggregate
+result = stream.groupBy("user_id").count()
+
+# Write to output
+query = result.writeStream \
+  .format("console") \
+  .start()
+```
+
+### Interactive Data Exploration
+
+Explore datasets interactively with Spark shells:
+
+```python
+# Launch PySpark shell
+./bin/pyspark
+
+# Explore data interactively
+>>> df = spark.read.parquet("data/")
+>>> df.describe().show()
+>>> df.groupBy("category").count().show()
+```
+
+## Architecture Overview
+
+Spark applications run as independent processes coordinated by a SparkSession:
+
+1. **Driver Program**: Your main application that creates the SparkSession
+2. **Cluster Manager**: Allocates resources (Standalone, YARN, Kubernetes, or Mesos)
+3. **Executors**: Worker processes that run computations and store data
+4. **Tasks**: Units of work sent to executors
+
+<Note>
+Spark automatically handles data distribution, task scheduling, and fault tolerance, so you can focus on your application logic.
+</Note>
+
+## System Requirements
+
+To run Apache Spark, you need:
+
+- **Java**: Java 17 or 21 (Java 17+ required)
+- **Python**: Python 3.10+ (for PySpark)
+- **Scala**: 2.13 (for Scala API)
+- **R**: R 3.5+ (deprecated, limited support)
+- **Operating System**: Linux, macOS, or Windows
+- **Architecture**: x86_64 or ARM64
+
+## Why Choose Apache Spark?
+
+### Speed
+
+Process data up to 100x faster than Hadoop MapReduce through in-memory computing and optimized execution engine.
+
+### Ease of Use
+
+Write applications quickly with high-level APIs and interactive shells. The same code works on your laptop and across thousands of nodes.
+
+### Unified Platform
+
+Use one engine for batch processing, SQL queries, streaming, and machine learning instead of managing multiple systems.
+
+### Community and Ecosystem
+
+Benefit from a large open-source community, extensive documentation, and rich ecosystem of libraries and tools.
+
+## Next Steps
+
+Ready to get started with Spark?
+
+<CardGroup cols={2}>
+  <Card title="Quick Start" icon="rocket" href="/quickstart">
+    Get Spark running in minutes with our quick start guide
+  </Card>
+  <Card title="Installation" icon="download" href="/installation">
+    Detailed installation instructions for all platforms
+  </Card>
+</CardGroup>

@@ -1,97 +1,315 @@
 ---
-title: "Introduction"
-description: "Welcome to the new home for your documentation"
+title: Apache Spark Documentation
+description: A unified analytics engine for large-scale data processing
+mode: custom
 ---
 
-## Setting up
+<div className="relative overflow-hidden bg-gradient-to-br from-[#d8774b] via-[#E85A0C] to-[#f26522] dark:from-[#1a1d27] dark:via-[#0f1117] dark:to-[#1a1d27] py-20">
+  <div className="max-w-7xl mx-auto px-6 lg:px-8">
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+      <div className="lg:col-span-7 z-10">
+        <h1 className="text-5xl sm:text-6xl lg:text-7xl font-bold text-white dark:text-gray-100 mb-6">
+          Apache Spark
+        </h1>
+        <p className="text-xl sm:text-2xl text-white/90 dark:text-gray-300 max-w-2xl mb-8">
+          Lightning-fast unified analytics engine for large-scale data processing. Process massive datasets with SQL, streaming, machine learning, and graph processing.
+        </p>
+        <div className="flex flex-wrap gap-4">
+          <a 
+            href="/quickstart" 
+            className="inline-flex items-center px-8 py-3.5 rounded-lg bg-white text-[#d8774b] dark:bg-[#d8774b] dark:text-white font-semibold text-lg hover:bg-gray-100 dark:hover:bg-[#E85A0C] transition-colors shadow-lg"
+          >
+            Get Started
+            <svg className="ml-2 w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
+            </svg>
+          </a>
+          <a 
+            href="/api/scala" 
+            className="inline-flex items-center px-8 py-3.5 rounded-lg border-2 border-white/30 bg-white/10 backdrop-blur-sm text-white font-semibold text-lg hover:bg-white/20 hover:border-white/50 transition-colors"
+          >
+            API Reference
+          </a>
+        </div>
+      </div>
+      <div className="lg:col-span-5 hidden lg:block">
+        <div className="relative">
+          <div className="absolute inset-0 bg-gradient-to-tr from-white/20 to-transparent rounded-2xl blur-3xl"></div>
+          <img 
+            src="https://media.brand.dev/cf9e1bcf-507f-49f7-be36-43262a1537ac.png" 
+            alt="Apache Spark Logo" 
+            className="relative w-full h-auto max-w-md mx-auto"
+            noZoom
+          />
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
 
-Get your documentation site up and running in minutes.
+<div className="mt-16 mb-16 max-w-5xl mx-auto px-6">
+  <h2 className="text-3xl font-bold text-gray-900 dark:text-white mb-4">Quick Start</h2>
+  <p className="text-lg text-gray-600 dark:text-gray-400 mb-8">Get Apache Spark up and running in minutes</p>
+  
+  <Steps>
+    <Step title="Download Apache Spark">
+      Download Spark from the [Apache Spark downloads page](https://spark.apache.org/downloads.html). Choose a pre-built package for your Hadoop version or download the source to build yourself.
+      
+      ```bash
+      # Extract the downloaded archive
+      tar xvf spark-*.tgz
+      cd spark-*
+      ```
+    </Step>
+    
+    <Step title="Start the Interactive Shell">
+      Launch the Spark shell to start working with your data interactively. Spark provides shells for Scala, Python, R, and SQL.
+      
+      ```bash
+      # Python shell
+      ./bin/pyspark
+      
+      # Scala shell
+      ./bin/spark-shell
+      
+      # R shell
+      ./bin/sparkR
+      ```
+      
+      <Note>
+        Make sure you have Java 17 or later installed. Set `JAVA_HOME` to point to your Java installation.
+      </Note>
+    </Step>
+    
+    <Step title="Run Your First Query">
+      Try running a simple example to verify your installation:
+      
+      ```python
+      # Create a DataFrame from a range
+      df = spark.range(1000 * 1000 * 1000)
+      
+      # Count the records
+      df.count()
+      # Output: 1000000000
+      ```
+      
+      <Accordion title="Example Output">
+        ```
+        scala> spark.range(1000 * 1000 * 1000).count()
+        res0: Long = 1000000000
+        ```
+      </Accordion>
+    </Step>
+    
+    <Step title="Run an Example Application">
+      Spark includes several sample programs. Run the SparkPi example to calculate the value of Pi:
+      
+      ```bash
+      ./bin/run-example SparkPi 10
+      ```
+      
+      You can also submit your own applications using `spark-submit`. Learn more in the [Submitting Applications](/deployment/submitting-applications) guide.
+    </Step>
+  </Steps>
+</div>
 
-<Card
-  title="Start here"
-  icon="rocket"
-  href="/quickstart"
-  horizontal
->
-  Follow our three step quickstart guide.
-</Card>
+<div className="mt-16 mb-16 max-w-5xl mx-auto px-6">
+  <h2 className="text-3xl font-bold text-gray-900 dark:text-white mb-4">Explore by Component</h2>
+  <p className="text-lg text-gray-600 dark:text-gray-400 mb-8">Apache Spark provides a rich set of libraries for different data processing needs</p>
+  
+  <CardGroup cols={3}>
+    <Card title="Spark SQL" icon="database" href="/sql/overview">
+      Work with structured data using SQL queries and DataFrames. Connect to data sources like Parquet, JSON, Hive, and JDBC.
+    </Card>
+    <Card title="Structured Streaming" icon="stream" href="/streaming/structured-streaming-guide">
+      Build scalable and fault-tolerant streaming applications. Process real-time data from Kafka, Kinesis, and more.
+    </Card>
+    <Card title="MLlib" icon="brain" href="/ml/guide">
+      Scale machine learning with distributed algorithms for classification, regression, clustering, and collaborative filtering.
+    </Card>
+    <Card title="GraphX" icon="project-diagram" href="/graphx/programming-guide">
+      Analyze graph-structured data with Spark's graph computation framework and built-in graph algorithms.
+    </Card>
+    <Card title="Spark Connect" icon="plug" href="/api/spark-connect-overview">
+      Connect to Spark clusters remotely using the decoupled client-server architecture introduced in Spark 3.4.
+    </Card>
+    <Card title="Core API" icon="code" href="/core/architecture">
+      Understand RDDs and the fundamental distributed computing primitives that power all Spark components.
+    </Card>
+  </CardGroup>
+</div>
 
-## Make it yours
+<div className="mt-16 mb-16 max-w-5xl mx-auto px-6">
+  <h2 className="text-3xl font-bold text-gray-900 dark:text-white mb-4">Choose Your Language</h2>
+  <p className="text-lg text-gray-600 dark:text-gray-400 mb-8">Write Spark applications in Scala, Java, Python, R, or SQL</p>
+  
+  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+    <a 
+      href="/api/scala"
+      className="group block rounded-2xl border border-gray-200 dark:border-[#27272a] bg-white dark:bg-[#1a1d27] hover:border-[#d8774b] dark:hover:border-[#d8774b] transition-colors overflow-hidden no-underline p-6"
+    >
+      <div className="flex items-center gap-3 mb-3">
+        <div className="w-12 h-12 rounded-lg bg-red-100 dark:bg-red-900/20 flex items-center justify-center">
+          <svg className="w-6 h-6 text-red-600 dark:text-red-400" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+          </svg>
+        </div>
+        <h3 className="text-base font-semibold text-gray-900 dark:text-white">Scala</h3>
+      </div>
+      <p className="text-sm text-gray-600 dark:text-gray-400 mb-3">
+        Native Spark language with type-safe Dataset APIs and functional programming support.
+      </p>
+      <div className="flex items-center text-sm text-gray-900 dark:text-gray-300 group-hover:text-[#d8774b] dark:group-hover:text-[#d8774b] transition-colors">
+        Explore Scala API
+        <svg className="ml-2 w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+        </svg>
+      </div>
+    </a>
+    
+    <a 
+      href="/api/java"
+      className="group block rounded-2xl border border-gray-200 dark:border-[#27272a] bg-white dark:bg-[#1a1d27] hover:border-[#d8774b] dark:hover:border-[#d8774b] transition-colors overflow-hidden no-underline p-6"
+    >
+      <div className="flex items-center gap-3 mb-3">
+        <div className="w-12 h-12 rounded-lg bg-blue-100 dark:bg-blue-900/20 flex items-center justify-center">
+          <svg className="w-6 h-6 text-blue-600 dark:text-blue-400" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M8.851 18.56s-.917.534.653.714c1.902.218 2.874.187 4.969-.211 0 0 .552.346 1.321.646-4.699 2.013-10.633-.118-6.943-1.149M8.276 15.933s-1.028.761.542.924c2.032.209 3.636.227 6.413-.308 0 0 .384.389.987.602-5.679 1.661-12.007.13-7.942-1.218"/>
+          </svg>
+        </div>
+        <h3 className="text-base font-semibold text-gray-900 dark:text-white">Java</h3>
+      </div>
+      <p className="text-sm text-gray-600 dark:text-gray-400 mb-3">
+        Full-featured Java APIs for enterprise applications with familiar syntax and tooling.
+      </p>
+      <div className="flex items-center text-sm text-gray-900 dark:text-gray-300 group-hover:text-[#d8774b] dark:group-hover:text-[#d8774b] transition-colors">
+        Explore Java API
+        <svg className="ml-2 w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+        </svg>
+      </div>
+    </a>
+    
+    <a 
+      href="/api/python"
+      className="group block rounded-2xl border border-gray-200 dark:border-[#27272a] bg-white dark:bg-[#1a1d27] hover:border-[#d8774b] dark:hover:border-[#d8774b] transition-colors overflow-hidden no-underline p-6"
+    >
+      <div className="flex items-center gap-3 mb-3">
+        <div className="w-12 h-12 rounded-lg bg-yellow-100 dark:bg-yellow-900/20 flex items-center justify-center">
+          <svg className="w-6 h-6 text-yellow-600 dark:text-yellow-400" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M14.25.18l.9.2.73.26.59.3.45.32.34.34.25.34.16.33.1.3.04.26.02.2-.01.13V8.5l-.05.63-.13.55-.21.46-.26.38-.3.31-.33.25-.35.19-.35.14-.33.1-.3.07-.26.04-.21.02H8.77l-.69.05-.59.14-.5.22-.41.27-.33.32-.27.35-.2.36-.15.37-.1.35-.07.32-.04.27-.02.21v3.06H3.17l-.21-.03-.28-.07-.32-.12-.35-.18-.36-.26-.36-.36-.35-.46-.32-.59-.28-.73-.21-.88-.14-1.05-.05-1.23.06-1.22.16-1.04.24-.87.32-.71.36-.57.4-.44.42-.33.42-.24.4-.16.36-.1.32-.05.24-.01h.16l.06.01h8.16v-.83H6.18l-.01-2.75-.02-.37.05-.34.11-.31.17-.28.25-.26.31-.23.38-.2.44-.18.51-.15.58-.12.64-.1.71-.06.77-.04.84-.02 1.27.05zm-6.3 1.98l-.23.33-.08.41.08.41.23.34.33.22.41.09.41-.09.33-.22.23-.34.08-.41-.08-.41-.23-.33-.33-.22-.41-.09-.41.09zm13.09 3.95l.28.06.32.12.35.18.36.27.36.35.35.47.32.59.28.73.21.88.14 1.04.05 1.23-.06 1.23-.16 1.04-.24.86-.32.71-.36.57-.4.45-.42.33-.42.24-.4.16-.36.09-.32.05-.24.02-.16-.01h-8.22v.82h5.84l.01 2.76.02.36-.05.34-.11.31-.17.29-.25.25-.31.24-.38.2-.44.17-.51.15-.58.13-.64.09-.71.07-.77.04-.84.01-1.27-.04-1.07-.14-.9-.2-.73-.25-.59-.3-.45-.33-.34-.34-.25-.34-.16-.33-.1-.3-.04-.25-.02-.2.01-.13v-5.34l.05-.64.13-.54.21-.46.26-.38.3-.32.33-.24.35-.2.35-.14.33-.1.3-.06.26-.04.21-.02.13-.01h5.84l.69-.05.59-.14.5-.21.41-.28.33-.32.27-.35.2-.36.15-.36.1-.35.07-.32.04-.28.02-.21V6.07h2.09l.14.01zm-6.47 14.25l-.23.33-.08.41.08.41.23.33.33.23.41.08.41-.08.33-.23.23-.33.08-.41-.08-.41-.23-.33-.33-.23-.41-.08-.41.08z"/>
+          </svg>
+        </div>
+        <h3 className="text-base font-semibold text-gray-900 dark:text-white">Python</h3>
+      </div>
+      <p className="text-sm text-gray-600 dark:text-gray-400 mb-3">
+        PySpark brings Spark to the Python ecosystem with pandas-like APIs and native library integration.
+      </p>
+      <div className="flex items-center text-sm text-gray-900 dark:text-gray-300 group-hover:text-[#d8774b] dark:group-hover:text-[#d8774b] transition-colors">
+        Explore Python API
+        <svg className="ml-2 w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+        </svg>
+      </div>
+    </a>
+    
+    <a 
+      href="/api/r"
+      className="group block rounded-2xl border border-gray-200 dark:border-[#27272a] bg-white dark:bg-[#1a1d27] hover:border-[#d8774b] dark:hover:border-[#d8774b] transition-colors overflow-hidden no-underline p-6"
+    >
+      <div className="flex items-center gap-3 mb-3">
+        <div className="w-12 h-12 rounded-lg bg-blue-100 dark:bg-blue-900/20 flex items-center justify-center">
+          <svg className="w-6 h-6 text-blue-600 dark:text-blue-400" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
+          </svg>
+        </div>
+        <h3 className="text-base font-semibold text-gray-900 dark:text-white">R</h3>
+      </div>
+      <p className="text-sm text-gray-600 dark:text-gray-400 mb-3">
+        SparkR enables R users to leverage Spark's distributed computing capabilities with familiar R syntax.
+      </p>
+      <div className="flex items-center text-sm text-gray-900 dark:text-gray-300 group-hover:text-[#d8774b] dark:group-hover:text-[#d8774b] transition-colors">
+        Explore R API
+        <svg className="ml-2 w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+        </svg>
+      </div>
+    </a>
+    
+    <a 
+      href="/api/sql"
+      className="group block rounded-2xl border border-gray-200 dark:border-[#27272a] bg-white dark:bg-[#1a1d27] hover:border-[#d8774b] dark:hover:border-[#d8774b] transition-colors overflow-hidden no-underline p-6"
+    >
+      <div className="flex items-center gap-3 mb-3">
+        <div className="w-12 h-12 rounded-lg bg-green-100 dark:bg-green-900/20 flex items-center justify-center">
+          <svg className="w-6 h-6 text-green-600 dark:text-green-400" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zM8 11H4V9h4v2zm6 0h-4V9h4v2zm6 0h-4V9h4v2z"/>
+          </svg>
+        </div>
+        <h3 className="text-base font-semibold text-gray-900 dark:text-white">SQL</h3>
+      </div>
+      <p className="text-sm text-gray-600 dark:text-gray-400 mb-3">
+        Write standard SQL queries with ANSI SQL support, window functions, and advanced analytics.
+      </p>
+      <div className="flex items-center text-sm text-gray-900 dark:text-gray-300 group-hover:text-[#d8774b] dark:group-hover:text-[#d8774b] transition-colors">
+        Explore SQL Reference
+        <svg className="ml-2 w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+        </svg>
+      </div>
+    </a>
+  </div>
+</div>
 
-Design a docs site that looks great and empowers your users.
+<div className="mt-16 mb-16 max-w-5xl mx-auto px-6">
+  <h2 className="text-3xl font-bold text-gray-900 dark:text-white mb-4">Deploy Anywhere</h2>
+  <p className="text-lg text-gray-600 dark:text-gray-400 mb-8">Run Spark on your preferred cluster manager</p>
+  
+  <CardGroup cols={2}>
+    <Card title="Standalone Mode" icon="server" href="/deployment/spark-standalone">
+      Deploy Spark on a private cluster with the built-in standalone cluster manager. Simple setup with minimal dependencies.
+    </Card>
+    <Card title="Kubernetes" icon="dharmachakra" href="/deployment/kubernetes">
+      Run Spark natively on Kubernetes with container orchestration and resource isolation. Ideal for cloud-native deployments.
+    </Card>
+    <Card title="Apache YARN" icon="layer-group" href="/deployment/yarn">
+      Integrate with Hadoop YARN for resource management in Hadoop clusters. Leverage existing Hadoop infrastructure.
+    </Card>
+    <Card title="Cluster Overview" icon="sitemap" href="/deployment/cluster-overview">
+      Understand Spark's cluster architecture, deployment modes, and how applications are executed across a cluster.
+    </Card>
+  </CardGroup>
+</div>
 
-<Columns cols={2}>
-  <Card
-    title="Edit locally"
-    icon="pen-to-square"
-    href="/development"
-  >
-    Edit your docs locally and preview them in real time.
-  </Card>
-  <Card
-    title="Customize your site"
-    icon="palette"
-    href="/essentials/settings"
-  >
-    Customize the design and colors of your site to match your brand.
-  </Card>
-    <Card
-    title="Set up navigation"
-    icon="map"
-    href="/essentials/navigation"
-  >
-    Organize your docs to help users find what they need and succeed with your product.
-  </Card>
-  <Card
-    title="API documentation"
-    icon="terminal"
-    href="/api-reference/introduction"
-  >
-    Auto-generate API documentation from OpenAPI specifications.
-  </Card>
-</Columns>
-
-## Create beautiful pages
-
-Everything you need to create world-class documentation.
-
-<Columns cols={2}>
-  <Card
-    title="Write with MDX"
-    icon="pen-fancy"
-    href="/essentials/markdown"
-  >
-    Use MDX to style your docs pages.
-  </Card>
-  <Card
-    title="Code samples"
-    icon="code"
-    href="/essentials/code"
-  >
-    Add sample code to demonstrate how to use your product.
-  </Card>
-  <Card
-    title="Images"
-    icon="image"
-    href="/essentials/images"
-  >
-    Display images and other media.
-  </Card>
-  <Card
-    title="Reusable snippets"
-    icon="recycle"
-    href="/essentials/reusable-snippets"
-  >
-    Write once and reuse across your docs.
-  </Card>
-</Columns>
-
-## Need inspiration?
-
-<Card
-  title="See complete examples"
-  icon="stars"
-  href="https://mintlify.com/customers"
->
-  Browse our showcase of exceptional documentation sites.
-</Card>
+<div className="mt-20 mb-16 max-w-5xl mx-auto px-6">
+  <div className="rounded-2xl border border-gray-200 dark:border-[#27272a] bg-gradient-to-br from-[#d8774b]/10 via-white to-white dark:from-[#d8774b]/5 dark:via-[#1a1d27] dark:to-[#1a1d27] p-8 md:p-12">
+    <div className="max-w-3xl">
+      <h2 className="text-3xl font-bold text-gray-900 dark:text-white mb-4">
+        Ready to process big data at scale?
+      </h2>
+      <p className="text-lg text-gray-600 dark:text-gray-400 mb-8">
+        Start building distributed data processing applications with Apache Spark. From batch processing to real-time analytics, Spark powers some of the world's largest data workloads.
+      </p>
+      <div className="flex flex-wrap gap-4">
+        <a 
+          href="/quickstart" 
+          className="inline-flex items-center px-8 py-3.5 rounded-lg bg-[#d8774b] text-white font-semibold hover:bg-[#E85A0C] transition-colors"
+        >
+          Get Started
+          <svg className="ml-2 w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
+          </svg>
+        </a>
+        <a 
+          href="https://github.com/apache/spark" 
+          className="inline-flex items-center px-8 py-3.5 rounded-lg border border-gray-300 dark:border-[#27272a] bg-white dark:bg-[#1a1d27] text-gray-900 dark:text-white font-semibold hover:bg-gray-50 dark:hover:bg-[#242838] transition-colors"
+        >
+          View on GitHub
+          <svg className="ml-2 w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+            <path fillRule="evenodd" clipRule="evenodd" d="M12 2C6.477 2 2 6.477 2 12c0 4.42 2.865 8.17 6.839 9.49.5.092.682-.217.682-.482 0-.237-.008-.866-.013-1.7-2.782.603-3.369-1.34-3.369-1.34-.454-1.156-1.11-1.463-1.11-1.463-.908-.62.069-.608.069-.608 1.003.07 1.531 1.03 1.531 1.03.892 1.529 2.341 1.087 2.91.831.092-.646.35-1.086.636-1.336-2.22-.253-4.555-1.11-4.555-4.943 0-1.091.39-1.984 1.029-2.683-.103-.253-.446-1.27.098-2.647 0 0 .84-.269 2.75 1.025A9.578 9.578 0 0112 6.836c.85.004 1.705.114 2.504.336 1.909-1.294 2.747-1.025 2.747-1.025.546 1.377.203 2.394.1 2.647.64.699 1.028 1.592 1.028 2.683 0 3.842-2.339 4.687-4.566 4.935.359.309.678.919.678 1.852 0 1.336-.012 2.415-.012 2.743 0 .267.18.578.688.48C19.138 20.167 22 16.418 22 12c0-5.523-4.477-10-10-10z"/>
+          </svg>
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
