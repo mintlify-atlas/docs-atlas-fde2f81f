@@ -1,0 +1,159 @@
+{
+  "projectType": "data-platform",
+  "projectName": "Apache Spark",
+  "projectDescription": "A unified analytics engine for large-scale data processing with support for SQL, streaming, machine learning, and graph processing.",
+  "theme": "sequoia",
+  "primaryColor": "#d8774b",
+  "lightColor": "#4d4b4e",
+  "darkColor": "#efeeeb",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "quickstart",
+              "installation"
+            ]
+          },
+          {
+            "group": "Core Concepts",
+            "pages": [
+              "core/architecture",
+              "core/rdd-programming",
+              "core/cluster-overview",
+              "core/job-scheduling"
+            ]
+          },
+          {
+            "group": "Spark SQL",
+            "pages": [
+              "sql/overview",
+              "sql/getting-started",
+              "sql/data-sources",
+              "sql/performance-tuning",
+              "sql/distributed-sql-engine"
+            ]
+          },
+          {
+            "group": "Structured Streaming",
+            "pages": [
+              "streaming/structured-streaming-guide",
+              "streaming/programming-guide",
+              "streaming/kafka-integration",
+              "streaming/kinesis-integration"
+            ]
+          },
+          {
+            "group": "Machine Learning",
+            "pages": [
+              "ml/guide",
+              "ml/pipelines",
+              "ml/classification-regression",
+              "ml/clustering",
+              "ml/collaborative-filtering",
+              "ml/features"
+            ]
+          },
+          {
+            "group": "Graph Processing",
+            "pages": [
+              "graphx/programming-guide"
+            ]
+          },
+          {
+            "group": "Deployment",
+            "pages": [
+              "deployment/submitting-applications",
+              "deployment/spark-standalone",
+              "deployment/yarn",
+              "deployment/kubernetes",
+              "deployment/cluster-overview"
+            ]
+          },
+          {
+            "group": "Configuration & Tuning",
+            "pages": [
+              "configuration/spark-config",
+              "configuration/performance-tuning",
+              "configuration/hardware-provisioning",
+              "configuration/security"
+            ]
+          },
+          {
+            "group": "Monitoring",
+            "pages": [
+              "monitoring/web-ui",
+              "monitoring/metrics"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Programming Languages",
+            "pages": [
+              "api/scala",
+              "api/java",
+              "api/python",
+              "api/r",
+              "api/sql"
+            ]
+          },
+          {
+            "group": "Spark Connect",
+            "pages": [
+              "api/spark-connect-overview",
+              "api/spark-connect-gotchas"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Migration Guides",
+        "groups": [
+          {
+            "group": "Version Migration",
+            "pages": [
+              "migration/overview",
+              "migration/sql-migration",
+              "migration/ml-migration",
+              "migration/core-migration",
+              "migration/pyspark-migration",
+              "migration/sparkr-migration"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Unified analytics engine for batch and streaming data",
+    "Spark SQL for structured data processing with DataFrame and Dataset APIs",
+    "MLlib for scalable machine learning",
+    "GraphX for graph processing",
+    "Structured Streaming for real-time data processing",
+    "Support for Scala, Java, Python, and R APIs",
+    "Multiple deployment modes: Standalone, YARN, Kubernetes",
+    "Spark Connect for remote client-server architecture"
+  ],
+  "publicApiSurface": [
+    "SparkSession",
+    "DataFrame API",
+    "Dataset API",
+    "RDD (Resilient Distributed Dataset)",
+    "SQL queries and functions",
+    "Structured Streaming",
+    "MLlib algorithms and pipelines",
+    "GraphX graph operations",
+    "spark-submit command",
+    "spark-shell",
+    "pyspark shell",
+    "Spark Connect client APIs"
+  ]
+}
